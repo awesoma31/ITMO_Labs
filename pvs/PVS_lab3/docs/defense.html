@@ -1,0 +1,723 @@
+<title>ЛР3 «Часы» — к защите</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Макет: одна колонка для чтения, сверху оглавление-«шина» из ссылок; карточки только у модулей и вопросов. */
+:root {
+  --bg: #f4f6f3;
+  --surface: #ffffff;
+  --fg: #18201b;
+  --muted: #56645b;
+  --line: #d5ddd6;
+  --accent: #1d6b47;        /* цвет паяльной маски */
+  --accent-soft: #e2efe7;
+  --copper: #a85d17;        /* медь дорожек — для «железа» */
+  --copper-soft: #f6eadc;
+  --code-bg: #eef2ee;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111613; --surface: #18201b; --fg: #e2e8e3; --muted: #9aaa9f; --line: #2c372f;
+    --accent: #5cc493; --accent-soft: #1d3127; --copper: #e39a55; --copper-soft: #33261a; --code-bg: #1c251f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111613; --surface: #18201b; --fg: #e2e8e3; --muted: #9aaa9f; --line: #2c372f;
+  --accent: #5cc493; --accent-soft: #1d3127; --copper: #e39a55; --copper-soft: #33261a; --code-bg: #1c251f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 26px; font-weight: 700; }
+h3 { font-size: 19px; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 8px; padding: 14px 16px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header { display: flex; flex-direction: column; gap: 14px; }
+header .lead { font-size: 18px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--font-mono); font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.chip.hw { border-color: var(--copper); color: var(--copper); background: var(--copper-soft); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+nav.toc a { font-size: 14.5px; text-decoration: none; color: var(--fg); }
+nav.toc a:hover { color: var(--accent); }
+section { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 16px; }
+section > .head { display: flex; flex-direction: column; gap: 6px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.hw-block { border-left: 3px solid var(--copper); padding-left: 16px; display: flex; flex-direction: column; gap: 10px; }
+.hw-block h3 { color: var(--copper); }
+.say { background: var(--accent-soft); border-radius: 8px; padding: 12px 14px; font-size: 15px; }
+.say b { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 2px; }
+.modules { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.module { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.module .file { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+.module .layer { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.module .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+ol.steps li::marker { font-family: var(--font-mono); color: var(--accent); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details + details { margin-top: -6px; }
+summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 8px; }
+details p + p { margin-top: 8px; }
+.qa { display: flex; flex-direction: column; gap: 10px; }
+footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (min-width: 760px) { .modules { grid-template-columns: 1fr 1fr; } .module.wide { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="page">
+
+<header>
+  <span class="eyebrow">ПВС · стенд SDK-1.1M · ЛР3, вариант 6 → 1</span>
+  <h1>ЛР3 «Часы»: как это устроено</h1>
+  <p class="lead">Стенд читает время из микросхемы часов MCP79411 по шине I2C, рисует его на OLED-дисплее и обменивается с программой на ПК по UART. Ниже — что делает железо, какой кусок кода за что отвечает и что спросят на защите.</p>
+  <div class="chips">
+    <span class="chip hw">I2C1 · PB8/PB9</span>
+    <span class="chip hw">OLED SSD1306</span>
+    <span class="chip hw">RTC MCP79411</span>
+    <span class="chip hw">PCA9538</span>
+    <span class="chip hw">TIM6</span>
+    <span class="chip hw">USART6 → FTDI → COM</span>
+    <span class="chip">суперцикл без ОС</span>
+    <span class="chip">клиент Python + Textual</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Оглавление">
+  <a href="#overview">Общая картина</a>
+  <a href="#hardware">Железо</a>
+  <a href="#oled-format">Формат обмена с дисплеем</a>
+  <a href="#schematic">Электрическая схема</a>
+  <a href="#arch">Архитектура</a>
+  <a href="#modules">Модули кода</a>
+  <a href="#flows">Что происходит при…</a>
+  <a href="#protocol">Протокол</a>
+  <a href="#client">Клиент ПК</a>
+  <a href="#qa">Вопросы</a>
+  <a href="#demo">Показ на стенде</a>
+  <a href="#windows">Запуск на Windows</a>
+</nav>
+
+<!-- ============================================================ -->
+<section id="overview">
+  <div class="head">
+    <span class="eyebrow">01</span>
+    <h2>Общая картина</h2>
+  </div>
+  <p>Микроконтроллер — ведущий на одной общей шине I2C. На ней висят три ведомых устройства: часы, дисплей и расширитель портов, через который дёргается вывод сброса дисплея. С ПК стенд связан через микросхему FTDI: у неё два канала, один превращается в COM-порт для UART, другой — в отладчик JTAG для прошивки.</p>
+  <pre class="mermaid">
+flowchart LR
+  PC["ПК<br/>клиент на Python"]
+  subgraph FTDI["FTDI на стенде (USB)"]
+    A["канал A<br/>JTAG — OpenOCD"]
+    B["канал B<br/>COM-порт"]
+  end
+  subgraph MCU["STM32F427"]
+    U["USART6"]
+    I["I2C1"]
+    T["TIM6"]
+    G["GPIO: светодиоды"]
+  end
+  RTC["MCP79411<br/>часы 0xDE"]
+  OLED["SSD1306<br/>дисплей 0x78"]
+  PCA["PCA9538<br/>0xE0"]
+  PC -- USB --> A
+  PC -- USB --> B
+  A -- JTAG --> MCU
+  B -- "UART 57600" --> U
+  I == "SDA/SCL" ==> RTC
+  I == "SDA/SCL" ==> OLED
+  I == "SDA/SCL" ==> PCA
+  PCA -- "сброс RES#" --> OLED
+  </pre>
+  <div class="say"><b>Сказать на защите</b>Часы считают время сами, независимо от процессора: у них свой кварц 32 768 Гц, а при отключении питания их недолго держит конденсатор на выводе VBAT. Микроконтроллер только читает их регистры и при необходимости записывает новое время. Всё, что видно на дисплее, программа рисует у себя в памяти и целиком отправляет в контроллер дисплея.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="hardware">
+  <div class="head">
+    <span class="eyebrow">02</span>
+    <h2>Железо: ключевые принципы</h2>
+  </div>
+
+  <div class="hw-block">
+    <h3>Шина I2C</h3>
+    <ul class="plain">
+      <li><b>Две линии на всех:</b> SDA (данные) и SCL (тактирование). Выходы у всех устройств с открытым стоком, линии подтянуты резисторами к питанию. Любое устройство может только «прижать» линию к нулю, поэтому одновременная работа не приводит к короткому замыканию.</li>
+      <li><b>Ведущий и ведомые.</b> Обмен всегда начинает микроконтроллер: условие START, затем адрес устройства и бит направления (запись/чтение). Устройство с этим адресом отвечает битом ACK, остальные молчат.</li>
+      <li><b>Каждый байт подтверждается.</b> 8 бит данных + 9-й бит ACK от приёмника. Нет ACK (NACK) — значит, устройство не ответило; так драйвер и узнаёт об ошибке.</li>
+      <li><b>Чтение регистра — два шага в одной транзакции:</b> записать номер регистра, затем «повторный START» и чтение. В HAL это делают <code>HAL_I2C_Mem_Read/Mem_Write</code>.</li>
+      <li><b>Адреса 8-битные</b> (0x78, 0xDE, 0xE0) — так они записаны в документации стенда: 7-битный адрес уже сдвинут влево, младший бит отведён под направление.</li>
+      <li><b>Зависание шины.</b> Если процессор сбросился посреди чтения, ведомое устройство может держать SDA в нуле. Лечится так: вручную подать до 9 тактов на SCL, чтобы устройство дослало байт, и сформировать STOP. Это делает <code>i2c_bus_recover_lines()</code>.</li>
+    </ul>
+  </div>
+
+  <div class="hw-block">
+    <h3>OLED-дисплей и контроллер SSD1306</h3>
+    <ul class="plain">
+      <li><b>У дисплея своя видеопамять.</b> Контроллер SSD1306 сам непрерывно выводит её содержимое на матрицу 128×64. Процессору нужно только записать в неё картинку.</li>
+      <li><b>Устройство памяти:</b> 8 «страниц» по 8 строк. Один байт — это вертикальный столбик из 8 точек одной страницы (младший бит сверху). Поэтому и шрифт хранится по столбцам.</li>
+      <li><b>Команды и данные идут по одной шине</b>, а различает их управляющий байт в начале каждой транзакции (формат разобран ниже).</li>
+      <li><b>Инициализация</b> — набор команд, которые настраивают контроллер: режим адресации, ориентацию изображения, контраст, включение встроенного преобразователя напряжения для OLED, включение дисплея.</li>
+      <li><b>Аппаратный сброс.</b> Вывод сброса дисплея подключён не к микроконтроллеру, а к расширителю портов PCA9538. Чтобы сбросить дисплей, программа по I2C переключает нужную ножку PCA9538 в ноль и обратно.</li>
+    </ul>
+
+    <h3 id="oled-format">Формат транзакции с дисплеем</h3>
+    <p>Одна транзакция I2C с SSD1306 (рис. 28 в пособии):</p>
+<pre><code>START | 0x78 | ACK | управляющий байт | ACK | байт | ACK | байт | ACK | … | STOP</code></pre>
+    <ul class="plain">
+      <li><b>Байт адреса <code>0x78</code> = <code>0111 1000</code>:</b> <code>011110</code> — постоянная часть адреса SSD1306, <code>0</code> — бит SA0 (на стенде посажен на землю), <code>0</code> — бит R/W#, запись. Дисплей отвечает ACK — «я здесь».</li>
+      <li><b>Управляющий байт <code>Co D/C# 0 0 0 0 0 0</code>:</b> D/C# говорит, как понимать следующие байты (<code>0</code> — команды, <code>1</code> — данные в видеопамять); Co говорит, будут ли дальше ещё управляющие байты. Мы всегда ставим Co = 0: все байты до STOP идут одним потоком.</li>
+      <li>Отсюда ровно два значения: <code>0x00</code> = <code>0000 0000</code> — дальше команды; <code>0x40</code> = <code>0100 0000</code> — дальше данные.</li>
+      <li>Затем полезная нагрузка, каждый байт подтверждается ACK, в конце STOP.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Что</th><th>Байты на шине</th></tr></thead>
+        <tbody>
+          <tr><td>Инициализация</td><td><code>[S] 78 00 AE 20 00 C8 40 81 FF … 8D 14 AF [P]</code> — все команды одной транзакцией</td></tr>
+          <tr><td>Окно вывода на весь экран</td><td><code>[S] 78 00 21 00 7F 22 00 07 [P]</code> — столбцы 0–127, страницы 0–7</td></tr>
+          <tr><td>Одна страница кадра</td><td><code>[S] 78 40 &lt;128 байт столбцов&gt; [P]</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>В коде управляющий байт передаётся как «номер регистра» в <code>HAL_I2C_Mem_Write</code>: HAL отправляет адрес, затем этот байт, затем данные — ровно формат выше.</p>
+<pre><code>i2c_bus_reg_write(OLED_I2C_ADDR, OLED_CTRL_COMMAND, cmds, len);        // 78 00 &lt;команды&gt;
+i2c_bus_reg_write(OLED_I2C_ADDR, OLED_CTRL_DATA, page_ptr, OLED_WIDTH); // 78 40 &lt;128 байт&gt;</code></pre>
+    <p>После каждого байта данных указатель записи внутри контроллера сам сдвигается на следующий столбец, а в конце страницы переходит на следующую. Поэтому 8 отдельных транзакций по 128 байт складываются в цельный кадр.</p>
+  </div>
+
+  <div class="hw-block">
+    <h3>Часы реального времени MCP79411</h3>
+    <ul class="plain">
+      <li><b>Отдельная микросхема-счётчик</b> со своим кварцем 32 768 Гц. Работает от питания платы (+3,3 В на VCC), поэтому время идёт, даже когда процессор сбрасывается или перепрошивается. Батарейки на стенде нет: при отключении питания часы переходят на вывод VBAT, где стоит конденсатор, и продержатся недолго.</li>
+      <li><b>Время хранится в регистрах в BCD:</b> каждая десятичная цифра — в своих 4 битах (23 секунды → <code>0x23</code>). Драйвер переводит BCD в обычные числа и обратно.</li>
+      <li><b>Служебные биты в тех же регистрах:</b> ST — разрешить ход часов; OSCRUN — генератор действительно работает; VBATEN — разрешить переход на резервное питание VBAT при пропадании основного; PWRFAIL — было пропадание питания; бит 12/24-часового режима.</li>
+      <li><b>Почему перед записью часы останавливают:</b> если писать регистры на ходу, между записью секунд и минут может произойти перенос разряда, и время получится неправильным. Поэтому: сбросить ST → дождаться OSCRUN = 0 → записать все регистры → включить ST.</li>
+      <li>По этим битам программа и определяет состояние: идут, остановлены или ошибка (не отвечает по I2C, генератор не запускается, в регистрах мусор).</li>
+    </ul>
+  </div>
+
+  <div class="hw-block">
+    <h3>Таймер TIM6</h3>
+    <ul class="plain">
+      <li><b>Базовый таймер — просто счётчик.</b> Предделитель (PSC) делит частоту шины, счётчик досчитывает до значения автоперезагрузки (ARR), обнуляется и выставляет флаг обновления → прерывание.</li>
+      <li>В программе он задаёт ритм: прерывание каждые 50 мс. Обработчик прерывания ничего не делает с железом, только отмечает «пора». Вся работа с I2C — в главном цикле, поэтому прерывание никогда не залезет на шину посреди другой транзакции.</li>
+    </ul>
+  </div>
+
+  <div class="hw-block">
+    <h3>UART и микросхема FTDI</h3>
+    <ul class="plain">
+      <li><b>USART6</b> (PC6/PC7) передаёт байты асинхронно: старт-бит, 8 бит данных, стоп-бит, скорость 57 600 бит/с. Тактового сигнала нет, обе стороны должны заранее знать скорость.</li>
+      <li><b>FTDI</b> на стенде переводит UART в USB, и на ПК появляется виртуальный COM-порт. Второй канал той же микросхемы работает как отладчик JTAG: через него OpenOCD прошивает микроконтроллер. Для этого канала на Windows ставится драйвер WinUSB через Zadig.</li>
+      <li><b>Свой драйвер UART</b> (из ЛР2) работает напрямую с регистрами USART6 и умеет два режима: опрос и прерывания. В ЛР3 используется режим прерываний — ниже объяснено почему.</li>
+    </ul>
+  </div>
+
+  <div class="stack" id="schematic">
+    <h3>Электрическая схема</h3>
+    <p>Порядок выполнения ЛР3 требует изучить схему стенда «в части сигналов интерфейса I2C и подключения к нему внешних микросхем». Схема лежит в <code>docs/SDK-1.1MC.427 Схема электрическая принципиальная.pdf</code>. Номера листов в штампе не совпадают со страницами PDF.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Страница PDF</th><th>Лист в штампе</th><th>Что там</th></tr></thead>
+        <tbody>
+          <tr><td>3</td><td>2 (ЛМТК.467444.002)</td><td>процессорный модуль: STM32F427, выводы I2C, UART, светодиоды, кнопка, кварц 25 МГц</td></tr>
+          <tr><td>6</td><td>4 (ЛМТК.468366.001)</td><td>шина I2C на несущей плате: дисплей HG1, часы DD11, расширители DD10 и DD12, клавиатура, подтягивающие резисторы</td></tr>
+          <tr><td>9</td><td>—</td><td>буферы шины PCA9517 между модулем и платой, буферы сброса и прерывания 74LVC1G07</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <pre class="mermaid">
+flowchart LR
+  subgraph MOD["Процессорный модуль"]
+    MCU["STM32F427<br/>PB8 = SCL, PB9 = SDA<br/>PD7 = I2C1_nRST"]
+  end
+  BUF["PCA9517 DD6<br/>буфер шины"]
+  PU["подтяжки 10 кОм<br/>к +3,3 В"]
+  subgraph BOARD["Несущая плата, лист 4"]
+    E0["PCA9538 DD10<br/>0xE0 (A0=A1=0)"]
+    E2["PCA9538 DD12<br/>0xE2 (A0=1)"]
+    OLED["HG1 WEO012864<br/>0x78 (SA0=0)"]
+    RTC["MCP79411 DD11<br/>часы, кварц 32 768 Гц"]
+    IMU["LSM9DS1<br/>не используется"]
+    KB["клавиатура 3×4"]
+  end
+  MCU == "I2C" ==> BUF == "I2C1" ==> E0 & E2 & OLED & RTC & IMU
+  PU -.- BUF
+  E0 -- "P0 → RST#" --> OLED
+  E0 -- "P1 → DPWEN" --> OLED
+  E2 --- KB
+    </pre>
+
+    <div class="hw-block">
+      <h3>Процессорный модуль (стр. 3)</h3>
+      <ul class="plain">
+        <li><b>PB8 = I2C1_SCL, PB9 = I2C1_SDA</b> — шина, на которой работает программа.</li>
+        <li><b>PD7 = I2C1_nRST</b> — линия сброса устройств I2C. Программа её не настраивает: вывод остаётся в состоянии по умолчанию, сброс при включении формируется аппаратно (RC-цепочка), а зависшую шину программа восстанавливает тактами SCL.</li>
+        <li><b>PC6/PC7 = USART6 TX/RX</b> — отладочный UART, через FTDI выходит на COM-порт. Те же цепи заведены и на PA9/PA10 (USART1), поэтому одновременно можно использовать только один из этих USART.</li>
+        <li><b>PD13/PD14/PD15</b> — светодиоды, <b>PC15</b> — кнопка, <b>кварц 25 МГц</b> на PH0/PH1: из него PLL делает 180 МГц.</li>
+      </ul>
+    </div>
+
+    <div class="hw-block">
+      <h3>Шина I2C (стр. 6 и 9)</h3>
+      <ul class="plain">
+        <li><b>Подтягивающие резисторы 10 кОм</b> к +3,3 В на SDA и SCL (DR6.2, DR6.3). Без них шина не работает: все выходы с открытым стоком и умеют только прижимать линию к нулю.</li>
+        <li><b>Буфер PCA9517 (DD6)</b> стоит между процессорным модулем и несущей платой: «ретранслирует» I2C и согласует питание модуля и платы. Включается сигналом EN от I2C_nRST. Второй такой же буфер (DD7) выводит шину на внешний разъём.</li>
+        <li><b>На шине пять устройств:</b> два PCA9538, MCP79411, OLED и инерциальный датчик LSM9DS1 (в нашем варианте не нужен).</li>
+        <li><b>Адреса заданы пайкой:</b> у DD10 выводы A0 и A1 на земле → 0xE0; у DD12 A0 на питании → 0xE2 (клавиатура); у дисплея D/C# в режиме I2C работает как бит SA0 и посажен на землю → 0x78. Поменять адрес программно нельзя.</li>
+        <li><b>Линии nINT</b> всех PCA9538 объединены в общую линию I2C1_NINT с подтяжкой («монтажное ИЛИ» на открытом стоке) и идут к микроконтроллеру через буфер 74LVC1G07.</li>
+      </ul>
+    </div>
+
+    <div class="hw-block">
+      <h3>Дисплей HG1 WEO012864DL (стр. 6, справа вверху)</h3>
+      <ul class="plain">
+        <li><b>D0 = I2C1.SCL, D1 и D2 = I2C1.SDA</b>: в режиме I2C выводы D1 и D2 соединены вместе.</li>
+        <li><b>BS0–BS2</b> задают режим интерфейса I2C, <b>CS#</b> — на земле.</li>
+        <li><b>D/C#</b> в режиме I2C — бит адреса SA0, на земле, отсюда адрес 0x78.</li>
+        <li><b>RST#</b> идёт к выводу <b>P0 расширителя DD10</b> (DD10.2, посередине листа) через RC-цепочку R32/C48. Поэтому программа сбрасывает дисплей через PCA9538: прямого провода от микроконтроллера к этому выводу нет.</li>
+        <li><b>P1 того же расширителя — DPWEN</b>, разрешение питания дисплея. P2–P7 — переключатели SA2 и линии прерываний LSM9DS1.</li>
+        <li><b>C50, C51 (1 мкФ)</b> — внешние ёмкости встроенного зарядового насоса. Его включает команда <code>8D 14</code>: насос поднимает напряжение до уровня, нужного OLED-матрице.</li>
+      </ul>
+    </div>
+
+    <div class="hw-block">
+      <h3>Часы MCP79411 DD11 (стр. 6, слева внизу)</h3>
+      <ul class="plain">
+        <li><b>Кварц 32 768 Гц (BQ1) с конденсаторами C44/C45</b> — свой генератор, отдельный от тактирования процессора. 32 768 = 2¹⁵, поэтому из этой частоты двоичным делением легко получить ровно 1 Гц.</li>
+        <li><b>VBAT</b> питается не от батарейки, а от <b>конденсатора C43 на 100 мкФ</b>, который заряжается от +5 В через резистор и диод VD19. Без внешнего питания он продержит часы недолго. Если время собьётся после выключения стенда, причина в этом, а не в программе.</li>
+        <li><b>MFP → RTCNINT</b> — выход прерывания (будильника) часов. В программе не используется.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="arch">
+  <div class="head">
+    <span class="eyebrow">03</span>
+    <h2>Архитектура программы</h2>
+  </div>
+  <p>Программа разделена на слои. Внизу — драйверы, которые знают про регистры и адреса. Наверху — прикладная логика часов, которая работает только с понятиями «прочитать время», «нарисовать текст», «отправить сообщение». В <code>main()</code> нет ни одного адреса или номера вывода.</p>
+  <pre class="mermaid">
+flowchart TB
+  main["main.c<br/>суперцикл"]
+  app["clock_app<br/>логика часов"]
+  proto["proto_link<br/>кадры и контрольная сумма"]
+  gfx["gfx + font5x7<br/>рисование в памяти"]
+  dt["datetime<br/>проверка и формат даты"]
+  rtc["mcp79411<br/>драйвер часов"]
+  oled["oled_drv<br/>драйвер дисплея"]
+  pca["pca9538"]
+  tick["tick_timer<br/>TIM6"]
+  uart["uart_drv_reg<br/>USART6 + ring_buf"]
+  i2c["i2c_bus<br/>I2C1 через HAL"]
+  led["led_drv"]
+  main --> app
+  main --> uart
+  app --> proto --> uart
+  app --> gfx
+  app --> dt
+  app --> rtc --> i2c
+  app --> oled --> i2c
+  oled --> pca --> i2c
+  app --> tick
+  app --> led
+  </pre>
+  <div class="stack">
+    <h3>Суперцикл</h3>
+    <p>Операционной системы нет. В <code>main()</code> после инициализации крутится бесконечный цикл, и каждая функция в нём обязана быстро вернуть управление:</p>
+    <pre><code>while (1)
+{
+    uart_task();        // в режиме прерываний ничего не делает
+    clock_app_task();   // приём команд, страница дисплея, работа по тику
+}</code></pre>
+    <p>Три ключевых решения, которые на этом держатся:</p>
+    <ul class="plain">
+      <li><b>I2C по опросу.</b> Все транзакции идут из одного места — главного цикла — строго по очереди. Значит, обмены с дисплеем и с часами никогда не пересекутся на шине. Задание прямо говорит, что при работе по опросу конфликтов не будет.</li>
+      <li><b>UART по прерываниям.</b> Пока процессор ждёт окончания передачи по I2C, байты с ПК продолжают приходить. В регистре приёма USART помещается только один байт, следующий его затрёт. Прерывание сразу перекладывает каждый байт в кольцевой буфер, и ничего не теряется.</li>
+      <li><b>Кадр на дисплей уходит по страницам.</b> Весь кадр — это 1 КБ, его передача заняла бы заметное время целиком. Поэтому за один проход цикла передаётся одна страница из восьми, и цикл не «залипает».</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="modules">
+  <div class="head">
+    <span class="eyebrow">04</span>
+    <h2>Модули кода: что за что отвечает</h2>
+  </div>
+  <div class="modules">
+
+    <article class="module wide">
+      <div class="top"><span class="file">clock_app.c</span><span class="layer">прикладная логика</span></div>
+      <p>Сердце программы. По тику таймера читает часы, определяет состояние, если что-то изменилось — обновляет светодиоды, перерисовывает экран и отправляет на ПК сообщение <code>TIME</code>. Здесь же разбираются команды с ПК.</p>
+<pre><code>void clock_app_task(void)
+{
+    proto_task();               // разобрать принятые с ПК строки
+    oled_task();                // передать очередную страницу кадра
+
+    if (tick_timer_take())      // прошло 50 мс?
+    {
+        refresh_clock();        // прочитать RTC, при изменении — TIME на ПК
+        update_display();       // перерисовать кадр, если он устарел
+    }
+}</code></pre>
+      <p>Состояние вычисляется в <code>read_clock()</code>: нет ответа по I2C → <code>ERR I2C</code>; значения не проходят проверку календаря → <code>ERR DATA</code>; бит ST сброшен → «остановлены»; ST включён, а генератор не запустился за 2 с → <code>ERR OSC</code>; иначе «идут».</p>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">i2c_bus.c</span><span class="layer">драйвер шины</span></div>
+      <p>Единая точка доступа к I2C1: настройка выводов PB8/PB9 и контроллера через HAL, три функции обмена (запись, запись регистра, чтение регистра). При любой ошибке шина восстанавливается и переинициализируется.</p>
+<pre><code>static bool i2c_bus_check(HAL_StatusTypeDef status)
+{
+    if (status == HAL_OK) return true;
+    error_count++;
+    (void)i2c_bus_restart();  // 9 тактов SCL + STOP + init
+    return false;
+}</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">mcp79411.c</span><span class="layer">драйвер часов</span></div>
+      <p>Читает 7 регистров времени одним запросом и раскладывает BCD в структуру <code>datetime_t</code>, отдельно — флаги ST/OSCRUN/PWRFAIL/VBATEN. Запись времени — с остановкой генератора.</p>
+<pre><code>return write(RTCSEC, 0)             // ST = 0: стоп
+    &amp;&amp; mcp79411_wait_stopped()      // ждём OSCRUN = 0
+    &amp;&amp; clear(CONTROL, EXTOSC)       // работа от кварца
+    &amp;&amp; write(RTCSEC..RTCYEAR, regs);// время + ST = 1</code></pre>
+      <p>Сокращённо: в коде это вызовы <code>i2c_bus_reg_write</code> и <code>mcp79411_modify</code>.</p>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">oled_drv.c</span><span class="layer">драйвер дисплея</span></div>
+      <p>Сброс через PCA9538, отправка команд инициализации, неблокирующая передача кадра. <code>oled_present()</code> копирует готовый кадр во внутренний буфер, <code>oled_task()</code> за вызов отправляет одну страницу.</p>
+<pre><code>if (next_page == 0u)               // начало кадра:
+    send_commands(window_commands); // окно = весь экран
+i2c_bus_reg_write(OLED_I2C_ADDR, 0x40,  // 0x40 = данные
+    &amp;front_buffer[next_page * 128], 128);
+if (++next_page &gt;= 8) busy = false;</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">gfx.c · font5x7.c</span><span class="layer">графика</span></div>
+      <p>Кадровый буфер 1 КБ в памяти микроконтроллера и примитивы: заливка, точка, прямоугольник, символ и строка с масштабом и выравниванием. Шрифт 5×7 хранится столбцами — так же, как байты в видеопамяти SSD1306.</p>
+<pre><code>cell = &amp;pixels[(y / 8) * 128 + x];  // страница и столбец
+mask = 1u &lt;&lt; (y % 8);               // бит внутри байта
+*cell |= mask;                      // зажечь точку</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">proto_link.c</span><span class="layer">протокол</span></div>
+      <p>Собирает байты из UART в строки, отделяет контрольную сумму, проверяет её и передаёт тело команды в обработчик. При отправке сам дописывает <code>*КС\r\n</code>.</p>
+<pre><code>switch (proto_unframe(line, &amp;body))
+{
+case PROTO_FRAME_OK:
+case PROTO_FRAME_UNCHECKED:   // без *КС — для терминала
+    command_handler(body); break;
+case PROTO_FRAME_BAD_CHECKSUM:
+    proto_send("ERR CHECKSUM"); break;
+}</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">uart_drv_reg.c · ring_buf.c</span><span class="layer">драйвер UART (из ЛР2)</span></div>
+      <p>Регистровый драйвер USART6: обработчик прерывания кладёт принятый байт в кольцевой буфер и достаёт следующий байт для передачи. Программа общается только с буферами, не дожидаясь железа.</p>
+<pre><code>if (status &amp; USART_SR_RXNE)        // байт принят
+    ring_buf_put(&amp;rx_buf, UART_REGS-&gt;DR);
+if (status &amp; USART_SR_TXE)         // можно передавать
+    if (ring_buf_get(&amp;tx_buf, &amp;byte)) UART_REGS-&gt;DR = byte;
+    else CR1 &amp;= ~TXEIE;            // буфер пуст — стоп</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">tick_timer.c</span><span class="layer">драйвер таймера</span></div>
+      <p>Настраивает TIM6 на прерывание раз в 50 мс. Обработчик только увеличивает счётчик, главный цикл забирает «тик» функцией <code>tick_timer_take()</code>. Пропущенные тики не копятся — работа не догоняет сама себя.</p>
+<pre><code>void TIM6_DAC_IRQHandler(void)
+{
+    TIM6-&gt;SR = ~TIM_SR_UIF;   // сбросить флаг
+    pending_ticks++;           // и всё — без I2C
+}</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">datetime.c · pca9538.c · led_drv.c</span><span class="layer">вспомогательные</span></div>
+      <ul class="plain">
+        <li><code>datetime</code> — проверка даты (дни в месяце, високосные годы 2000–2099), формат <code>ЧЧ:ММ:СС</code>/<code>ДД/ММ/ГГ</code>, разбор команды SET. Не зависит от железа.</li>
+        <li><code>pca9538</code> — чтение и запись регистров расширителя, установка отдельных выводов без изменения остальных (чтение → изменение → запись).</li>
+        <li><code>led_drv</code> — светодиоды стенда: зелёный «идут», жёлтый «остановлены», красный «ошибка».</li>
+      </ul>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="flows">
+  <div class="head">
+    <span class="eyebrow">05</span>
+    <h2>Что происходит при…</h2>
+  </div>
+
+  <div class="stack">
+    <h3>…включении стенда</h3>
+    <ol class="steps">
+      <li><code>HAL_Init</code>, настройка тактирования (180 МГц от внешнего кварца), GPIO.</li>
+      <li><code>led_init</code>, <code>uart_init(UART_MODE_INTERRUPT)</code> — UART сразу по прерываниям.</li>
+      <li><code>i2c_bus_init</code> — восстановление шины на случай зависания и настройка I2C1.</li>
+      <li><code>clock_app_init</code>: сброс и инициализация дисплея (пока таймер ещё не запущен — так советует задание), сообщение <code>HELLO CLOCK 1</code>, первое чтение часов, запуск TIM6.</li>
+      <li>Дальше работает только суперцикл.</li>
+    </ol>
+  </div>
+
+  <div class="stack">
+    <h3>…нажатии «Установить» в клиенте</h3>
+    <pre class="mermaid">
+sequenceDiagram
+  participant PC as Клиент ПК
+  participant U as USART6 (прерывание)
+  participant P as proto_link
+  participant A as clock_app
+  participant R as MCP79411
+  participant D as OLED
+  PC->>U: SET 08:15:00 12/11/26 4*5D
+  U->>P: байты в кольцевой буфер
+  P->>P: строка собрана, КС совпала
+  P->>A: handle_command("SET …")
+  A->>A: datetime_parse — проверка даты
+  A->>R: стоп, ждать OSCRUN=0, запись, старт
+  A-->>PC: OK SET
+  A->>R: прочитать время
+  A-->>PC: TIME 08:15:00 12/11/26 4 RUN
+  A->>D: новый кадр (по странице за проход цикла)
+    </pre>
+  </div>
+
+  <div class="stack">
+    <h3>…очередном тике таймера (каждые 50 мс)</h3>
+    <ol class="steps">
+      <li>Прерывание TIM6 отмечает тик. Главный цикл его забирает.</li>
+      <li><code>refresh_clock()</code> читает 7 регистров часов и вычисляет состояние.</li>
+      <li>Если ничего не изменилось (обычно так и есть 19 тиков из 20), на этом всё.</li>
+      <li>Если изменились секунды или состояние: светодиоды, сообщение <code>TIME</code> на ПК, пометка «кадр устарел».</li>
+      <li><code>update_display()</code> рисует кадр в памяти и отдаёт его драйверу. Следующие 8 проходов цикла уходят на передачу 8 страниц.</li>
+    </ol>
+  </div>
+
+  <div class="stack">
+    <h3>…пропадании связи с устройством на I2C</h3>
+    <ol class="steps">
+      <li>HAL возвращает ошибку (NACK или тайм-аут). <code>i2c_bus_check</code> переинициализирует шину.</li>
+      <li>Если не ответили часы — состояние <code>ERR I2C</code>, красный светодиод, на ПК уходит <code>TIME --:--:-- … ERR I2C</code>.</li>
+      <li>Если не ответил дисплей — драйвер помечает его «не готов», и раз в 2 с программа пробует инициализировать его заново.</li>
+      <li>Как только устройство снова ответит, всё вернётся само.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="protocol">
+  <div class="head">
+    <span class="eyebrow">06</span>
+    <h2>Протокол обмена с ПК</h2>
+  </div>
+  <p>Текстовый, построчный: одна строка — одно сообщение. Его можно читать глазами в журнале и проверять в любом терминале. В конце строки после <code>*</code> стоит контрольная сумма — XOR всех байтов тела в виде двух hex-цифр. Если хоть один бит исказится, сумма не сойдётся, и сообщение будет отброшено.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ПК → стенд</th><th>Ответ</th><th>Смысл</th></tr></thead>
+      <tbody>
+        <tr><td><code>PING</code></td><td><code>PONG CLOCK 1</code></td><td>проверка связи, клиент шлёт сразу при подключении</td></tr>
+        <tr><td><code>GET</code></td><td><code>TIME …</code></td><td>запросить текущие показания</td></tr>
+        <tr><td><code>SET ЧЧ:ММ:СС ДД/ММ/ГГ W</code></td><td><code>OK SET</code> / <code>ERR SET FORMAT|I2C</code></td><td>установить время, W — день недели 1..7</td></tr>
+        <tr><td><code>START</code> / <code>STOP</code></td><td><code>OK START</code> / <code>OK STOP</code></td><td>запустить или остановить ход часов</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Без запроса стенд присылает <code>TIME ЧЧ:ММ:СС ДД/ММ/ГГ W RUN|STOP|ERR [причина]</code> при каждом изменении показаний или состояния и <code>HELLO CLOCK 1</code> после сброса. Пример кадра: <code>PING*10</code>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="client">
+  <div class="head">
+    <span class="eyebrow">07</span>
+    <h2>Клиент на ПК</h2>
+  </div>
+  <ul class="plain">
+    <li><b>Интерфейс</b> — псевдографика в консоли на библиотеке Textual: показания стенда слева, установка часов справа, журнал обмена внизу. Командную строку задание запрещает, поэтому управление — кнопками и полями ввода.</li>
+    <li><b>Отдельный поток читает COM-порт</b> (<code>read_port</code>) и передаёт строки в интерфейс. Поэтому окно не замирает, пока ждёт данные.</li>
+    <li><b>PING при подключении</b> и повтор раз в 3 с, если стенд молчит. Состояние связи показано отдельной строкой.</li>
+    <li><b>Журнал:</b> каждое отправленное и принятое сообщение пишется в <code>client/logs/uart_*.log</code> с меткой времени до миллисекунд.</li>
+    <li><b>Проверка ввода до отправки:</b> неправильную дату или время клиент не отправит. Стенд всё равно проверяет данные сам.</li>
+    <li><b>Режим <code>--simulate</code></b> — программная модель стенда с тем же протоколом. Позволяет показать клиент и прогнать тесты без платы.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="qa">
+  <div class="head">
+    <span class="eyebrow">08</span>
+    <h2>Вероятные вопросы</h2>
+  </div>
+  <div class="qa">
+    <details><summary>Почему I2C по опросу, а UART по прерываниям?</summary>
+      <p>I2C по опросу проще и исключает конфликты на шине: все обмены идут из одного места по очереди. UART нельзя оставить на опросе, потому что пока процессор ждёт окончания обмена по I2C, с ПК приходят новые байты, а приёмник USART хранит только один. Прерывание сразу перекладывает каждый байт в кольцевой буфер.</p></details>
+    <details><summary>Как вы избегаете конфликтов на шине I2C?</summary>
+      <p>Все транзакции начинаются только из главного цикла и выполняются до конца, прежде чем начнётся следующая. Прерывание таймера с шиной не работает — оно только ставит отметку «пора». Дисплей, часы и PCA9538 обслуживаются строго по очереди.</p></details>
+    <details><summary>Зачем передавать кадр по страницам, а не целиком?</summary>
+      <p>Передача всего килобайта занимает заметное время, и всё это время главный цикл стоял бы. По странице за проход цикл между страницами успевает обработать команды с ПК и опросить часы. Указатель записи в контроллере дисплея сохраняется между транзакциями, поэтому кадр собирается правильно.</p></details>
+    <details><summary>Что такое BCD и зачем часы его используют?</summary>
+      <p>Двоично-десятичный код: каждая десятичная цифра хранится в отдельных 4 битах, например 59 → <code>0x59</code>. Так часам проще считать и сразу выдавать цифры для индикации. Драйвер переводит BCD в обычное число и обратно; неправильная BCD-цифра превращается в недопустимое значение и даёт состояние <code>ERR DATA</code>.</p></details>
+    <details><summary>Почему перед записью времени часы останавливают?</summary>
+      <p>Чтобы во время записи не произошёл перенос разряда (например, секунды перешли через 59 и увеличили минуты, которые мы ещё не записали). Сбрасываем бит ST, ждём, пока OSCRUN покажет, что генератор встал, пишем все регистры и в последней записи снова ставим ST.</p></details>
+    <details><summary>Как сбрасывается дисплей, если у микроконтроллера нет этого вывода?</summary>
+      <p>Вывод сброса дисплея подключён к ножке P0 расширителя PCA9538 (адрес 0xE0). Драйвер настраивает её как выход и по I2C выставляет 1 → 0 → 1. Импульс получается длиннее требуемой микросекунды, потому что каждая транзакция I2C сама длится десятки микросекунд.</p></details>
+    <details><summary>Зачем нужен TIM6, если есть HAL_GetTick?</summary>
+      <p>Задание требует изучить и использовать таймеры. TIM6 задаёт ритм работы программы — тик раз в 50 мс — независимо от того, насколько долго выполнялся главный цикл. Прерывание только считает тики, а работа выполняется в цикле.</p></details>
+    <details><summary>Что будет, если шина I2C зависнет?</summary>
+      <p>Ошибка обмена вызывает восстановление: выводы временно переводятся в обычный режим, на SCL подаётся до 9 импульсов, пока устройство не отпустит SDA, затем формируется STOP и контроллер I2C инициализируется заново. Это же делается при старте программы.</p></details>
+    <details><summary>Зачем контрольная сумма в протоколе?</summary>
+      <p>Чтобы обнаружить искажённое сообщение и не выполнить неверную команду. XOR — самая простая сумма: её легко посчитать на микроконтроллере и проверить в журнале. Для ручной отладки стенд принимает и строки без суммы.</p></details>
+    <details><summary>Чем ваш драйвер UART отличается от HAL?</summary>
+      <p>Он работает напрямую с регистрами USART6 и не использует структуру <code>UART_HandleTypeDef</code> и колбэки HAL. Передача и приём идут через кольцевые буферы: программа кладёт данные в буфер и сразу продолжает работу, а прерывание само отправляет байты.</p></details>
+    <details><summary>Схема: зачем на SDA и SCL подтягивающие резисторы?</summary>
+      <p>Все устройства на шине имеют выходы с открытым стоком: они могут только прижать линию к нулю, а единицу на линии создаёт резистор к питанию (на стенде 10 кОм к +3,3 В). Без резисторов линия никогда не поднимется в 1, и шина не работает.</p></details>
+    <details><summary>Схема: почему выходы I2C с открытым стоком?</summary>
+      <p>Если бы одно устройство выдавало 1, а другое 0 обычным двухтактным выходом, получилось бы короткое замыкание. С открытым стоком «ноль побеждает» безопасно. На этом работают ACK (ведомый прижимает SDA, пока ведущий отпустил линию), удержание SCL медленным устройством и общая линия прерываний nINT.</p></details>
+    <details><summary>Схема: откуда адреса 0xE0, 0xE2, 0x78 и можно ли их поменять?</summary>
+      <p>Часть адреса у микросхемы фиксирована, а младшие биты задаются уровнями на её выводах: A0/A1 у PCA9538, SA0 (вывод D/C#) у дисплея. На плате эти выводы припаяны к земле или питанию, поэтому поменять адрес можно только перепайкой.</p></details>
+    <details><summary>Схема: зачем буфер PCA9517 между модулем и платой?</summary>
+      <p>Он ретранслирует шину I2C и согласует уровни питания процессорного модуля и несущей платы. Кроме того, его можно отключить сигналом EN (от линии I2C_nRST), отрезав устройства платы от шины.</p></details>
+    <details><summary>Схема: что держит часы при выключенном питании?</summary>
+      <p>Вывод VBAT часов питается от конденсатора C43 на 100 мкФ, который заряжается от +5 В через диод и резистор. Это не батарейка: без внешнего питания часы продержатся недолго.</p></details>
+    <details><summary>Схема: почему кварц процессора 25 МГц, а работает он на 180 МГц?</summary>
+      <p>Внешний кварц даёт стабильную опорную частоту, а PLL внутри микроконтроллера умножает её: делит на 15 и умножает на 216, получается 360 МГц, затем делит на 2 — 180 МГц.</p></details>
+    <details><summary>Как определяется, что часы «в ошибке»?</summary>
+      <p>Три вида ошибок: микросхема не отвечает на I2C (<code>I2C</code>); бит ST включён, но генератор не запустился за 2 с (<code>OSC</code>, обычно проблема кварца); в регистрах недопустимые значения, например 31 апреля (<code>DATA</code>).</p></details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="demo">
+  <div class="head">
+    <span class="eyebrow">09</span>
+    <h2>Показ на стенде</h2>
+  </div>
+  <ol class="steps">
+    <li>Включить стенд: на OLED заголовок, время, дата, день недели, внизу состояние. Если часы не запускали — <code>STOPPED</code> и жёлтый светодиод.</li>
+    <li>Запустить клиент <code>clock_client.py COMx</code>: «Связь: есть», в журнале <code>PING</code> → <code>PONG</code>.</li>
+    <li>«Время ПК» → «Установить»: время на OLED и в клиенте совпадает с компьютером, <code>RUNNING</code>, зелёный светодиод.</li>
+    <li>Задать 23:59:50 28/02/24 и любой день недели: через 10 с наступит 29/02/24 — часы знают про високосный год.</li>
+    <li>«Стоп» → время стоит, <code>STOPPED</code>; «Старт» → пошло дальше.</li>
+    <li>Ввести 25:00:00 — клиент не отправит команду и объяснит почему.</li>
+    <li>Нажать RESET на стенде: клиент получит <code>HELLO</code>, а время не собьётся — часы отдельная микросхема.</li>
+    <li>Открыть журнал <code>client/logs/uart_*.log</code>: все сообщения с метками времени.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ -->
+<section id="windows">
+  <div class="head">
+    <span class="eyebrow">10</span>
+    <h2>Как запускать лабы на Windows</h2>
+  </div>
+  <p>Шаги одинаковы для ЛР3 и ЛР4, отличаются только папка проекта (<code>PVS_lab3</code> / <code>PVS_lab4</code>) и имя конфигурации запуска.</p>
+
+  <div class="stack">
+    <h3>Один раз: драйверы и Python</h3>
+    <ol class="steps">
+      <li>Подключить стенд кабелем к разъёму <b>«DBG USB»</b>, а не к «USB» на процессорном модуле.</li>
+      <li>В Диспетчере устройств должны появиться <b>два COM-порта</b> FTDI. Если их нет — установить драйвер FTDI VCP.</li>
+      <li><b>Zadig</b> → <i>Options → List All Devices</i> → выбрать <b>только «… (Interface 0)»</b> («SDK 1.1M Debugger (Interface 0)» или похожее) → драйвер <b>WinUSB</b> → <i>Replace Driver</i>. Interface 1 не трогать: это COM-порт для UART. После этого в Диспетчере останется один COM-порт — его и нужно указывать клиенту.</li>
+      <li>Нужен Python 3.12 (команда <code>py</code>). Откатывать Zadig после работы не нужно.</li>
+    </ol>
+  </div>
+
+  <div class="stack">
+    <h3>Открыть и собрать проект в STM32CubeIDE</h3>
+    <ol class="steps">
+      <li>Workspace: <code>C:\Users\gwert\STM32CubeIDE\workspace_1.9.0</code>. Проекты лежат в <code>C:\Users\gwert\ITMO_Labs\pvs</code> и подключены к workspace по ссылке, без копирования.</li>
+      <li>Если проекта нет в Project Explorer: <i>File → Import → General → Existing Projects into Workspace</i> → папка проекта → галочку <b>«Copy projects into workspace» не ставить</b> → <i>Finish</i>.</li>
+      <li>Сборка: выделить проект → <i>Project → Build Project</i> (молоток).</li>
+      <li><b>Не генерировать код из <code>.ioc</code>.</b> Если IDE спросит «Generate code?» — отвечать <b>No</b>. Иначе CubeMX отключит модуль I2C в <code>stm32f4xx_hal_conf.h</code>, и проект перестанет собираться.</li>
+    </ol>
+  </div>
+
+  <div class="stack">
+    <h3>Прошить стенд</h3>
+    <ol class="steps">
+      <li>ПКМ по проекту → <i>Run As → Run Configurations…</i> (или <i>Debug Configurations…</i>) → <i>STM32 C/C++ Application</i> → <b><code>PVS_lab3 Debug</code></b> / <b><code>PVS_lab4 Debug</code></b> → <i>Run</i> (или <i>Debug</i>).</li>
+      <li>Выбирать именно эту конфигурацию: в ней отладчик <b>OpenOCD</b> и скрипт стенда <code>SDK1_1_M FTDBG.cfg</code>. Конфигурации с «(1)» в имени IDE создаёт сама с отладчиком ST-LINK — с этим стендом они не работают, их лучше удалить.</li>
+      <li>В консоли должно появиться <code>** Programming Finished **</code>. В режиме <i>Debug</i> программа останавливается в начале <code>main</code> — нажать <b>Resume (F8)</b>.</li>
+      <li>Перед прошивкой другой лабы остановить текущую сессию: красная кнопка <b>Terminate</b> в консоли. Иначе порт отладчика занят.</li>
+    </ol>
+  </div>
+
+  <div class="stack">
+    <h3>Запустить клиент на ПК</h3>
+    <p>В первый раз создать окружение (и пересоздавать, если папку проекта переносили — пути в <code>.venv</code> зашиты):</p>
+<pre><code>cd C:\Users\gwert\ITMO_Labs\pvs\PVS_lab3\client
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt</code></pre>
+    <p>Запуск (номер COM-порта — из Диспетчера устройств, раздел «Порты (COM и LPT)»):</p>
+<pre><code>.venv\Scripts\python clock_client.py COM5
+.venv\Scripts\python clock_client.py --simulate     # без платы, с моделью стенда
+.venv\Scripts\python -m unittest -v test_client     # тесты клиента</code></pre>
+    <ul class="plain">
+      <li>Перед запуском закрыть другие программы, которые держат COM-порт (терминал из ЛР2 и т.п.).</li>
+      <li>Выход — <code>Ctrl+Q</code>. Журнал обмена — в <code>client\logs\uart_*.log</code>.</li>
+    </ul>
+  </div>
+
+  <div class="stack">
+    <h3>Если что-то не работает</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Симптом</th><th>Что делать</th></tr></thead>
+        <tbody>
+          <tr><td>«Failed to start GDB server … The directory name is invalid»</td><td>в launch-файлах уже исправлен путь к OpenOCD. Полностью перезапустить CubeIDE, чтобы она перечитала конфигурацию. Не помогло — пересоздать конфигурацию по шагам выше</td></tr>
+          <tr><td>OpenOCD пишет, что не может открыть FTDI / не нашёл устройство</td><td>не выполнен шаг с Zadig, или кабель воткнут не в «DBG USB»</td></tr>
+          <tr><td>«Failed to start GDB server» сразу после другой прошивки</td><td>не остановлена прошлая сессия — нажать Terminate</td></tr>
+          <tr><td>Клиент: «Связь: нет»</td><td>проверить номер COM-порта и что он не занят. После прошивки нажать RESET на стенде</td></tr>
+          <tr><td>На дисплее <code>STOPPED</code> после включения</td><td>часы стояли без питания — установить время из клиента</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <h3>Выключить</h3>
+    <p>Закрыть клиент (<code>Ctrl+Q</code>), в CubeIDE нажать Terminate, если сессия активна, и отключить USB. Прошивка остаётся во flash-памяти и запустится при следующем включении сама.</p>
+  </div>
+</section>
+
+<footer>Проект: <code>ITMO_Labs/pvs/PVS_lab3</code>. Подробности и протокол — в <code>README.md</code> проекта. Продолжение на FreeRTOS — <a href="https://claude.ai/artifact/Uqeu6sfT9Y6FUXSiUG9oAp">страница ЛР4</a>.</footer>
+
+</div>

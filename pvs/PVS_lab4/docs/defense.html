@@ -1,0 +1,513 @@
+<title>ЛР4 «Часы» на FreeRTOS — к защите</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Макет: та же система, что у ЛР3; акцент «маска платы», медь — для железа, синий — для объектов ОС. */
+:root {
+  --bg: #f4f6f3;
+  --surface: #ffffff;
+  --fg: #18201b;
+  --muted: #56645b;
+  --line: #d5ddd6;
+  --accent: #1d6b47;
+  --accent-soft: #e2efe7;
+  --copper: #a85d17;
+  --copper-soft: #f6eadc;
+  --rtos: #2f5c9e;
+  --rtos-soft: #e3ebf7;
+  --code-bg: #eef2ee;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111613; --surface: #18201b; --fg: #e2e8e3; --muted: #9aaa9f; --line: #2c372f;
+    --accent: #5cc493; --accent-soft: #1d3127; --copper: #e39a55; --copper-soft: #33261a;
+    --rtos: #86aef0; --rtos-soft: #1d2638; --code-bg: #1c251f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111613; --surface: #18201b; --fg: #e2e8e3; --muted: #9aaa9f; --line: #2c372f;
+  --accent: #5cc493; --accent-soft: #1d3127; --copper: #e39a55; --copper-soft: #33261a;
+  --rtos: #86aef0; --rtos-soft: #1d2638; --code-bg: #1c251f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 26px; font-weight: 700; }
+h3 { font-size: 19px; font-weight: 500; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 8px; padding: 14px 16px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header { display: flex; flex-direction: column; gap: 14px; }
+header .lead { font-size: 18px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--font-mono); font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.chip.os { border-color: var(--rtos); color: var(--rtos); background: var(--rtos-soft); }
+.chip.hw { border-color: var(--copper); color: var(--copper); background: var(--copper-soft); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+nav.toc a { font-size: 14.5px; text-decoration: none; color: var(--fg); }
+nav.toc a:hover { color: var(--accent); }
+section { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 16px; }
+section > .head { display: flex; flex-direction: column; gap: 6px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.hw-block { border-left: 3px solid var(--copper); padding-left: 16px; display: flex; flex-direction: column; gap: 10px; }
+.hw-block h3 { color: var(--copper); }
+.os-block { border-left: 3px solid var(--rtos); padding-left: 16px; display: flex; flex-direction: column; gap: 10px; }
+.os-block h3 { color: var(--rtos); }
+.say { background: var(--accent-soft); border-radius: 8px; padding: 12px 14px; font-size: 15px; }
+.say b { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 2px; }
+.modules { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.module { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.module .file { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+.module .layer { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.module .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+ol.steps li::marker { font-family: var(--font-mono); color: var(--accent); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 8px; }
+details p + p { margin-top: 8px; }
+.qa { display: flex; flex-direction: column; gap: 10px; }
+.cmp { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.cmp > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cmp h3 { font-size: 17px; }
+footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (min-width: 760px) { .modules, .cmp { grid-template-columns: 1fr 1fr; } .module.wide { grid-column: 1 / -1; } }
+</style>
+
+<div class="page">
+
+<header>
+  <span class="eyebrow">ПВС · стенд SDK-1.1M · ЛР4, вариант 6 → 1</span>
+  <h1>ЛР4 «Часы» на FreeRTOS</h1>
+  <p class="lead">Те же часы, что в ЛР3, но вместо одного главного цикла программа разбита на задачи операционной системы реального времени. Дополнительные требования: дисплей обновляется не реже 20 раз в секунду и не подвисает, в углу крутится счётчик кадров 0..99.</p>
+  <div class="chips">
+    <span class="chip os">FreeRTOS, нативный API</span>
+    <span class="chip os">3 задачи + IDLE</span>
+    <span class="chip os">мьютексы, очереди, уведомления</span>
+    <span class="chip hw">I2C по прерываниям</span>
+    <span class="chip hw">тик HAL на TIM7</span>
+    <span class="chip">25 кадров/с</span>
+  </div>
+  <p>Железо, драйверы дисплея и часов, протокол и клиент не изменились — они разобраны на <a href="https://claude.ai/artifact/GTT3r2MphkBMAvZUs81XXw">странице ЛР3</a>. Здесь — только то, что добавила ОС.</p>
+</header>
+
+<nav class="toc" aria-label="Оглавление">
+  <a href="#idea">Главная идея</a>
+  <a href="#rtos">Что нужно знать о FreeRTOS</a>
+  <a href="#hardware">Изменения в железе</a>
+  <a href="#tasks">Задачи</a>
+  <a href="#sync">Синхронизация</a>
+  <a href="#modules">Код</a>
+  <a href="#flows">Что происходит при…</a>
+  <a href="#fps">Почему ≥ 20 кадров/с</a>
+  <a href="#compare">Железо vs ОС</a>
+  <a href="#qa">Вопросы</a>
+  <a href="#demo">Показ</a>
+  <a href="#windows">Запуск на Windows</a>
+</nav>
+
+<!-- ============================================================ -->
+<section id="idea">
+  <div class="head"><span class="eyebrow">01</span><h2>Главная идея</h2></div>
+  <p>В ЛР3 один цикл делал всё по очереди, и каждую длинную операцию приходилось вручную дробить на кусочки: кадр отправлялся по странице за проход цикла. В ЛР4 каждая активность — отдельная задача со своим простым последовательным кодом. Задача, которой нечего делать, засыпает, а планировщик ОС отдаёт процессор той готовой к работе задаче, у которой выше приоритет.</p>
+  <pre class="mermaid">
+flowchart LR
+  subgraph ISR["Прерывания"]
+    UI["USART6"]
+    II["I2C1"]
+  end
+  L["задача link<br/>приоритет 3<br/>обмен с ПК"]
+  D["задача display<br/>приоритет 2<br/>кадр каждые 40 мс"]
+  C["задача clock<br/>приоритет 1<br/>часы каждые 50 мс"]
+  UI -- "уведомление" --> L
+  L -- "очередь команд" --> C
+  C -- "почтовый ящик:<br/>последний снимок" --> D
+  II -- "семафор: обмен завершён" --> D
+  II -- "семафор: обмен завершён" --> C
+  </pre>
+  <div class="say"><b>Сказать на защите</b>Функции программы те же, но теперь частота кадров обеспечивается планировщиком: задача дисплея просыпается каждые 40 мс, и никакая обработка команд не может её надолго задержать. Ожидание обмена по I2C больше не тратит процессор — задача спит, байты передаёт прерывание.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="rtos">
+  <div class="head"><span class="eyebrow">02</span><h2>Что нужно знать о FreeRTOS</h2></div>
+  <div class="os-block">
+    <h3>Задачи и планировщик</h3>
+    <ul class="plain">
+      <li><b>Задача</b> — функция с бесконечным циклом, своим стеком и приоритетом. Для неё она выглядит как отдельная программа.</li>
+      <li><b>Состояния задачи:</b> выполняется, готова, заблокирована (ждёт события или времени), приостановлена.</li>
+      <li><b>Вытесняющий планировщик с приоритетами:</b> всегда выполняется готовая задача с наивысшим приоритетом. Как только просыпается более приоритетная задача, текущая вытесняется сразу, не дожидаясь, пока сама отдаст управление.</li>
+      <li><b>Тик ОС</b> — прерывание SysTick раз в 1 мс. По нему ОС отсчитывает задержки и тайм-ауты.</li>
+      <li><b>Переключение контекста</b> выполняется в прерывании PendSV: сохраняются регистры одной задачи в её стек, загружаются регистры другой.</li>
+      <li><b>IDLE</b> — задача простоя с нулевым приоритетом. Работает, когда всем остальным нечего делать.</li>
+    </ul>
+  </div>
+  <div class="os-block">
+    <h3>Средства обмена и синхронизации</h3>
+    <ul class="plain">
+      <li><b>Очередь</b> — буфер фиксированных сообщений между задачами. Задача может спать, пока в очереди ничего нет.</li>
+      <li><b>Мьютекс</b> — «ключ» к общему ресурсу. Пока его держит одна задача, остальные, которые хотят ресурс, спят. Умеет наследование приоритета.</li>
+      <li><b>Двоичный семафор</b> — сигнал «событие произошло». Удобен, когда прерывание сообщает задаче о завершении операции.</li>
+      <li><b>Уведомление задачи</b> — самый лёгкий сигнал, адресованный одной конкретной задаче.</li>
+      <li><b>Из прерываний</b> можно вызывать только функции с суффиксом <code>FromISR</code>: они никогда не блокируются.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="hardware">
+  <div class="head"><span class="eyebrow">03</span><h2>Что изменилось в работе с железом</h2></div>
+  <p>Электрическая схема стенда и формат обмена с дисплеем те же, что в ЛР3: <a href="https://claude.ai/artifact/GTT3r2MphkBMAvZUs81XXw">разбор на странице ЛР3</a> (разделы «Формат обмена с дисплеем» и «Электрическая схема»).</p>
+  <div class="hw-block">
+    <h3>I2C по прерываниям</h3>
+    <ul class="plain">
+      <li>В ЛР3 процессор крутился в HAL, пока байты уходили по шине. Теперь используются функции <code>HAL_I2C_..._IT</code>: они только запускают обмен, а каждый следующий байт передаёт обработчик прерывания I2C1.</li>
+      <li>Задача, начавшая обмен, засыпает на семафоре. Когда HAL заканчивает передачу, он вызывает колбэк (<code>HAL_I2C_MemTxCpltCallback</code> и другие), колбэк отдаёт семафор, задача просыпается.</li>
+      <li>Пока одна задача ждёт конца передачи кадра, процессор свободен для других.</li>
+    </ul>
+  </div>
+  <div class="hw-block">
+    <h3>SysTick отдан ОС, тик HAL перенесён на TIM7</h3>
+    <ul class="plain">
+      <li>По умолчанию HAL использует SysTick для своего счётчика миллисекунд (<code>HAL_GetTick</code>, тайм-ауты). FreeRTOS тоже нужен SysTick — для тика планировщика.</li>
+      <li>Поэтому тик HAL перенесён на отдельный базовый таймер TIM7: он раз в 1 мс вызывает <code>HAL_IncTick()</code>. SysTick теперь целиком принадлежит ОС.</li>
+      <li>TIM6 из ЛР3 больше не нужен: периоды задач задаёт сама ОС.</li>
+    </ul>
+  </div>
+  <div class="hw-block">
+    <h3>Приоритеты прерываний</h3>
+    <ul class="plain">
+      <li>В Cortex-M меньшее число означает более высокий приоритет. ОС в критических секциях маскирует прерывания до порога <code>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code> (здесь 5).</li>
+      <li>Все прерывания, которые вызывают функции ОС (I2C1 — 5, USART6 — 6), должны быть не выше этого порога. Иначе прерывание может прийти посреди изменения внутренних структур ОС и испортить их.</li>
+      <li>SysTick, PendSV и TIM7 — с самым низким приоритетом 15: служебная работа не должна мешать устройствам.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="tasks">
+  <div class="head"><span class="eyebrow">04</span><h2>Задачи</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Задача</th><th>Приоритет</th><th>Когда работает</th><th>Что делает</th></tr></thead>
+      <tbody>
+        <tr><td><code>link</code></td><td>3, высший</td><td>по уведомлению от прерывания USART6</td><td>собирает строки с ПК, проверяет сумму, разбирает команды. <code>PING</code> отвечает сама, остальное кладёт в очередь задаче часов</td></tr>
+        <tr><td><code>display</code></td><td>2</td><td>каждые 40 мс</td><td>берёт последний снимок часов, рисует кадр со счётчиком, передаёт его на OLED</td></tr>
+        <tr><td><code>clock</code></td><td>1</td><td>каждые 50 мс или по команде</td><td>единственная, кто работает с RTC: опрос, состояние, светодиоды, <code>TIME</code>, выполнение <code>GET/SET/START/STOP</code></td></tr>
+        <tr><td><code>IDLE</code></td><td>0</td><td>когда остальные спят</td><td>служебная задача ОС</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="plain">
+    <li><b><code>link</code> выше всех</b>, потому что её работа очень короткая, а ответ на команду не должен ждать отрисовки кадра.</li>
+    <li><b><code>display</code> выше <code>clock</code></b>, потому что у неё короче период и жёсткое требование к частоте кадров. Почти всё её время — ожидание конца передачи по I2C, и в это время процессор свободен для <code>clock</code>.</li>
+    <li>Все задачи, очереди и мьютексы создаются <b>статически</b>: память под них выделена заранее массивами, кучи у ОС нет. Вся потребность в памяти видна уже при компоновке.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="sync">
+  <div class="head"><span class="eyebrow">05</span><h2>Синхронизация: какой механизм и зачем</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Механизм</th><th>Между кем</th><th>Зачем именно он</th></tr></thead>
+      <tbody>
+        <tr><td>рекурсивный мьютекс шины</td><td><code>display</code> и <code>clock</code> → I2C</td><td>к шине обращаются две задачи. Мьютекс берётся на одну транзакцию, поэтому опрос часов вклинивается между страницами кадра и задерживает его ненадолго. Рекурсивный — чтобы несколько транзакций можно было объединить под одной блокировкой</td></tr>
+        <tr><td>двоичный семафор</td><td>прерывание I2C → задача</td><td>сигнал «обмен завершён»: задача спит, пока байты идут в прерываниях</td></tr>
+        <tr><td>мьютекс передачи</td><td><code>link</code> и <code>clock</code> → UART</td><td>обе задачи пишут на ПК. Без мьютекса символы ответа и сообщения <code>TIME</code> могли бы перемешаться внутри строки</td></tr>
+        <tr><td>уведомление задачи</td><td>прерывание USART6 → <code>link</code></td><td>разбудить одну конкретную задачу: самый быстрый и лёгкий способ</td></tr>
+        <tr><td>очередь на 8 команд</td><td><code>link</code> → <code>clock</code></td><td>у часов один владелец, команды выполняются строго по порядку. Если очередь переполнена — ответ <code>ERR … BUSY</code></td></tr>
+        <tr><td>очередь длиной 1 («почтовый ящик»)</td><td><code>clock</code> → <code>display</code></td><td><code>xQueueOverwrite</code> всегда заменяет снимок на свежий, <code>xQueuePeek</code> читает его, не забирая. Дисплей никогда не ждёт часы</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="say"><b>Сказать на защите</b>Активного ожидания нет: задачи спят на задержке, очереди, семафоре или уведомлении. Даже <code>HAL_Delay()</code> переопределена — после запуска планировщика она вызывает <code>vTaskDelay()</code>, то есть усыпляет задачу, а не крутит цикл.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="modules">
+  <div class="head"><span class="eyebrow">06</span><h2>Код: что за что отвечает</h2></div>
+  <div class="modules">
+
+    <article class="module wide">
+      <div class="top"><span class="file">main.c</span><span class="layer">запуск</span></div>
+      <p>Инициализация железа, создание задач и запуск планировщика. Главного цикла больше нет: после <code>vTaskStartScheduler()</code> управление не возвращается, процессором распоряжается ОС.</p>
+<pre><code>led_init();
+uart_init(UART_MODE_INTERRUPT);
+(void)i2c_bus_init();
+clock_app_start();       // очереди, мьютексы и три задачи
+vTaskStartScheduler();   // дальше работает планировщик</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">link_task.c</span><span class="layer">задача link</span></div>
+      <p>Прерывание USART6 кладёт байт в кольцевой буфер и будит задачу уведомлением. Задача разбирает всё накопленное и снова засыпает.</p>
+<pre><code>static void link_rx_from_isr(void)   // из прерывания
+{
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(link_handle, &amp;woken);
+    portYIELD_FROM_ISR(woken);  // сразу переключиться,
+}                               // если link важнее
+
+for (;;)
+{
+    proto_task();                          // разобрать строки
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // спать
+}</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">clock_app.c</span><span class="layer">задача clock</span></div>
+      <p>Ждёт команду в очереди, но не дольше, чем осталось до следующего опроса часов. Пришла команда — выполняет сразу; истекло время — опрашивает RTC.</p>
+<pre><code>for (;;)
+{
+    wait = время_до_следующего_опроса;
+    if (xQueueReceive(cmd_queue, &amp;cmd, wait))
+    {
+        execute_command(&amp;cmd);   // SET/START/STOP/GET
+        continue;
+    }
+    refresh_clock();  // опрос; при изменении —
+}                     // xQueueOverwrite + TIME на ПК</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">display_task.c</span><span class="layer">задача display</span></div>
+      <p>Строго периодическая задача: просыпается каждые 40 мс, берёт свежий снимок из «почтового ящика», рисует кадр со счётчиком и передаёт его.</p>
+<pre><code>for (;;)
+{
+    vTaskDelayUntil(&amp;last_wake, period); // ровно 40 мс
+    clock_app_get_snapshot(&amp;snap, false); // не ждать
+    render_frame(&amp;snap, counter);
+    if (oled_present(gfx_frame(&amp;canvas)))
+    {
+        flush_display();   // 8 страниц, спит на I2C
+        counter = (counter + 1) % 100;
+    }
+}</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">i2c_bus.c</span><span class="layer">драйвер шины под ОС</span></div>
+      <p>Каждая транзакция: взять мьютекс шины → запустить обмен по прерываниям → уснуть на семафоре → проверить результат → отдать мьютекс. До старта планировщика работает по опросу, как в ЛР3.</p>
+<pre><code>i2c_bus_lock();                      // мьютекс шины
+status = HAL_I2C_Mem_Write_IT(...);  // только запуск
+if (xSemaphoreTake(done_sem, timeout) != pdTRUE)
+    status = HAL_TIMEOUT;            // не дождались
+else if (xfer_failed)
+    status = HAL_ERROR;              // NACK и т.п.
+ok = i2c_bus_check(status);          // восстановление
+i2c_bus_unlock();</code></pre>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">rtos_hooks.c · timebase_tim.c</span><span class="layer">связка с ОС</span></div>
+      <ul class="plain">
+        <li><code>vApplicationGetIdleTaskMemory</code> — память для задачи IDLE (при статическом выделении её даёт приложение).</li>
+        <li><code>vApplicationStackOverflowHook</code> — если стек задачи переполнился: красный светодиод и останов. Так ошибка видна сразу.</li>
+        <li><code>HAL_Delay</code> — после запуска ОС усыпляет задачу через <code>vTaskDelay</code>.</li>
+        <li><code>stm32f4xx_hal_timebase_tim.c</code> — тик HAL на TIM7.</li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <div class="top"><span class="file">proto_link.c · uart_drv_reg.c</span><span class="layer">доработки</span></div>
+      <ul class="plain">
+        <li><code>proto_send</code> отправляет кадр целиком под мьютексом. Если буфер UART заполнен, задача засыпает на 2 мс, а не крутится в цикле.</li>
+        <li>В драйвер UART добавлен колбэк на принятый байт — через него прерывание будит задачу <code>link</code>.</li>
+      </ul>
+    </article>
+
+  </div>
+  <p>Без изменений из ЛР3: драйверы дисплея, часов, PCA9538, графика, шрифт, разбор даты, светодиоды, кольцевой буфер.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="flows">
+  <div class="head"><span class="eyebrow">07</span><h2>Что происходит при…</h2></div>
+
+  <div class="stack">
+    <h3>…нажатии «Установить» в клиенте</h3>
+    <pre class="mermaid">
+sequenceDiagram
+  participant PC as Клиент ПК
+  participant U as USART6 IRQ
+  participant L as link (3)
+  participant C as clock (1)
+  participant B as шина I2C
+  participant D as display (2)
+  PC->>U: SET 08:15:00 12/11/26 4*5D
+  U->>L: уведомление на каждый байт
+  L->>L: строка собрана, КС и формат проверены
+  L->>C: команда в очередь
+  C->>B: взять мьютекс, записать RTC, отдать
+  C-->>PC: OK SET (под мьютексом UART)
+  C->>B: прочитать RTC
+  C->>D: xQueueOverwrite(новый снимок)
+  C-->>PC: TIME 08:15:00 … RUN
+  D->>D: в ближайший кадр — новое время
+    </pre>
+  </div>
+
+  <div class="stack">
+    <h3>…одновременной работе дисплея и часов с шиной</h3>
+    <ol class="steps">
+      <li><code>display</code> берёт мьютекс шины, запускает передачу страницы и засыпает на семафоре.</li>
+      <li>Процессор свободен — просыпается <code>clock</code> и хочет прочитать RTC. Мьютекс занят, поэтому <code>clock</code> тоже засыпает в ожидании.</li>
+      <li>Страница передана, прерывание отдаёт семафор, <code>display</code> просыпается и отдаёт мьютекс.</li>
+      <li>Ожидающий <code>clock</code> получает мьютекс, читает часы (доли миллисекунды) и отдаёт его.</li>
+      <li><code>display</code> продолжает со следующей страницы. Кадр задержался совсем немного, на ход кадров это не влияет.</li>
+    </ol>
+  </div>
+
+  <div class="stack">
+    <h3>…запуске программы</h3>
+    <ol class="steps">
+      <li><code>main</code>: железо, UART, I2C, создание объектов ОС и задач, <code>vTaskStartScheduler()</code>.</li>
+      <li>Первой начинает <code>link</code> (самый высокий приоритет): назначает колбэк UART, отправляет <code>HELLO CLOCK 1</code>, засыпает.</li>
+      <li><code>display</code>: инициализирует дисплей, очищает его и ждёт первый снимок часов (<code>xQueuePeek</code> с ожиданием).</li>
+      <li><code>clock</code>: первый опрос RTC, снимок в «почтовый ящик» — это будит <code>display</code>. Дальше всё идёт по периодам.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="fps">
+  <div class="head"><span class="eyebrow">08</span><h2>Почему кадров не меньше 20 в секунду</h2></div>
+  <ul class="plain">
+    <li><b>Передача кадра занимает меньше периода.</b> Кадр — 8 страниц по 128 байт. При 400 кГц он уходит примерно за 24 мс, а период задачи — 40 мс, то есть 25 кадров/с с запасом.</li>
+    <li><b><code>vTaskDelayUntil</code></b> отсчитывает период от прошлого пробуждения, а не от конца работы. Ошибка не накапливается, частота держится ровно.</li>
+    <li><b>Мьютекс шины берётся на одну транзакцию,</b> а не на весь кадр. Чтение часов вклинивается между страницами на доли миллисекунды.</li>
+    <li><b>Команды с ПК не тормозят кадр:</b> их разбирает другая задача, а запись в RTC идёт короткими транзакциями.</li>
+    <li><b>Как проверить:</b> счётчик в углу проходит 00 → 99 примерно за 4 с. В отладчике переменная <code>display_fps</code> показывает число кадров за последнюю секунду.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="compare">
+  <div class="head"><span class="eyebrow">09</span><h2>Голое железо (ЛР3) и ОС РВ (ЛР4)</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>ЛР3: суперцикл</th><th>ЛР4: FreeRTOS</th></tr></thead>
+      <tbody>
+        <tr><td>Деление времени</td><td>один цикл, каждая функция сама быстро отдаёт управление</td><td>планировщик вытесняет задачи по приоритетам</td></tr>
+        <tr><td>Длинные операции</td><td>вручную разбиты на шаги (кадр по странице за проход)</td><td>пишутся подряд, задача просто засыпает</td></tr>
+        <tr><td>Ожидание I2C</td><td>процессор крутится в HAL</td><td>задача спит на семафоре, процессор свободен</td></tr>
+        <tr><td>Периодичность</td><td>TIM6 ставит флаг, цикл проверяет</td><td><code>vTaskDelayUntil</code>, у каждой задачи свой период</td></tr>
+        <tr><td>Обмен данными</td><td>общие переменные одного модуля</td><td>очереди, почтовый ящик, уведомления</td></tr>
+        <tr><td>Общие ресурсы</td><td>защита не нужна — всё по очереди</td><td>обязательны мьютексы шины и UART</td></tr>
+        <tr><td>Память</td><td>один стек, нет кода ядра</td><td>+ стек на каждую задачу и код ядра</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cmp">
+    <div>
+      <h3>Голое железо: плюсы и минусы</h3>
+      <ul class="plain">
+        <li>+ проще, меньше кода и памяти, нет переключений контекста;</li>
+        <li>+ нет гонок, порядок выполнения очевиден;</li>
+        <li>− каждую длинную операцию нужно вручную превращать в конечный автомат;</li>
+        <li>− время реакции зависит от самого длинного шага цикла, новые функции мешают старым.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>ОС РВ: плюсы и минусы</h3>
+      <ul class="plain">
+        <li>+ каждая активность — простая последовательная задача со своим периодом и приоритетом;</li>
+        <li>+ ожидание не тратит процессор, задачи легко добавлять;</li>
+        <li>− больше памяти и есть накладные расходы на переключения;</li>
+        <li>− нужна дисциплина: мьютексы, <code>FromISR</code>, приоритеты прерываний; сложнее отлаживать гонки и взаимоблокировки.</li>
+      </ul>
+    </div>
+  </div>
+  <p><b>Вывод:</b> для одних часов суперцикл ЛР3 достаточен и проще. Требование стабильной частоты кадров при любых командах и дальнейшее расширение программы проще и надёжнее выполнить на ОС.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="qa">
+  <div class="head"><span class="eyebrow">10</span><h2>Вероятные вопросы</h2></div>
+  <div class="qa">
+    <details><summary>Почему мьютекс, а не двоичный семафор для шины?</summary>
+      <p>Мьютекс поддерживает наследование приоритета. Если низкоприоритетная задача держит шину, а её ждёт высокоприоритетная, то держатель временно получает высокий приоритет и быстрее освобождает ресурс. Двоичный семафор этого не делает, и возможна инверсия приоритетов.</p></details>
+    <details><summary>Что такое инверсия приоритетов?</summary>
+      <p>Высокоприоритетная задача ждёт ресурс, который держит низкоприоритетная, а ту вытесняет задача среднего приоритета. В итоге важная задача ждёт неважную. Наследование приоритета в мьютексе это устраняет.</p></details>
+    <details><summary>Зачем рекурсивный мьютекс?</summary>
+      <p>Чтобы задача, уже взявшая мьютекс, могла взять его повторно без взаимоблокировки. Так несколько транзакций (например, последовательность сброса дисплея через PCA9538) можно объединить под одной блокировкой, а каждая отдельная транзакция внутри всё равно берёт мьютекс сама.</p></details>
+    <details><summary>Почему из прерывания нельзя взять мьютекс?</summary>
+      <p>Прерывание не может заснуть — ему некого ждать, оно не задача. Поэтому в прерываниях используются только неблокирующие функции <code>...FromISR</code>: отдать семафор, послать уведомление, положить в очередь без ожидания.</p></details>
+    <details><summary>Что делает portYIELD_FROM_ISR?</summary>
+      <p>Если прерывание разбудило задачу с более высоким приоритетом, чем прерванная, переключение произойдёт сразу при выходе из прерывания, а не на следующем тике ОС. Так ответ на событие получается быстрее.</p></details>
+    <details><summary>Зачем перенесли тик HAL на TIM7?</summary>
+      <p>SysTick нужен FreeRTOS для тика планировщика. HAL тоже по умолчанию считает миллисекунды на SysTick, а его тайм-ауты должны работать и до запуска ОС, и внутри прерываний. Отдельный таймер разводит их: SysTick — ОС, TIM7 — HAL.</p></details>
+    <details><summary>Почему приоритеты прерываний ограничены порогом 5?</summary>
+      <p>В критических секциях ОС маскирует прерывания до этого порога. Прерывание с более высоким приоритетом не замаскируется и может вызвать функцию ОС в момент, когда её структуры наполовину изменены. Поэтому всё, что работает с ОС, имеет приоритет 5 и ниже по важности.</p></details>
+    <details><summary>Чем vTaskDelayUntil отличается от vTaskDelay?</summary>
+      <p><code>vTaskDelay</code> ждёт заданное время от момента вызова, и время работы задачи прибавляется к периоду. <code>vTaskDelayUntil</code> ждёт до момента «прошлое пробуждение + период», поэтому период выдерживается точно.</p></details>
+    <details><summary>Почему дисплей читает снимок через почтовый ящик, а не через обычную очередь?</summary>
+      <p>Дисплею нужно только последнее состояние часов, а не история изменений. Очередь длиной 1 с перезаписью всегда хранит свежий снимок, а чтение без извлечения позволяет рисовать его в каждом кадре. Дисплей никогда не ждёт задачу часов.</p></details>
+    <details><summary>Почему все объекты созданы статически?</summary>
+      <p>Нет кучи — нет фрагментации и ошибок нехватки памяти во время работы. Вся память распределяется при компоновке, и её объём виден сразу.</p></details>
+    <details><summary>Как вы проверяете, что стека хватает?</summary>
+      <p>Размеры взяты с запасом по отчёту компилятора о глубине вызовов. Во время работы ОС проверяет переполнение (<code>configCHECK_FOR_STACK_OVERFLOW = 2</code>) и вызывает перехватчик: красный светодиод и останов. Остаток стека виден в отладчике в представлении задач FreeRTOS.</p></details>
+    <details><summary>Почему у link самый высокий приоритет?</summary>
+      <p>Её работа очень короткая — разобрать строку. Высокий приоритет даёт быстрый ответ на команду и почти не отнимает время у остальных. Длинную работу (запись в часы) она передаёт задаче clock.</p></details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="demo">
+  <div class="head"><span class="eyebrow">11</span><h2>Показ на стенде</h2></div>
+  <ol class="steps">
+    <li>Включить стенд: тот же экран, что в ЛР3, плюс счётчик 00..99 в правом верхнем углу. Он идёт ровно, полный круг — примерно 4 с.</li>
+    <li>Запустить клиент из ЛР4 (протокол тот же): «Связь: есть».</li>
+    <li>«Время ПК» → «Установить», «Стоп» / «Старт» — работает как в ЛР3.</li>
+    <li>Быстро нажимать кнопки клиента: счётчик кадров не замирает и не дёргается — это главное требование ЛР4.</li>
+    <li>В отладчике можно показать <code>display_fps</code> (25) и список задач FreeRTOS с остатком стеков.</li>
+    <li>Рассказать разницу «голое железо vs ОС» по разделу 09.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ -->
+<section id="windows">
+  <div class="head"><span class="eyebrow">12</span><h2>Как запускать на Windows</h2></div>
+  <p>Полная инструкция — драйверы и Zadig, открытие проекта, прошивка, клиент, типичные ошибки — на <a href="https://claude.ai/artifact/GTT3r2MphkBMAvZUs81XXw">странице ЛР3</a>, раздел «Как запускать лабы на Windows». Для ЛР4 отличия такие:</p>
+  <ul class="plain">
+    <li>Проект — <code>PVS_lab4</code>, конфигурация запуска — <b><code>PVS_lab4 Debug</code></b> (OpenOCD).</li>
+    <li>Если перед этим была прошита ЛР3, сначала нажать <b>Terminate</b> в консоли CubeIDE и закрыть клиент ЛР3.</li>
+    <li>Если после прошивки клиент пишет «Связь: нет», нажать <b>RESET</b> на стенде.</li>
+    <li>Клиент запускается из своей папки:</li>
+  </ul>
+<pre><code>cd C:\Users\gwert\ITMO_Labs\pvs\PVS_lab4\client
+.venv\Scripts\python clock_client.py COM5</code></pre>
+  <p>Для отладки на ОС полезно: в режиме <i>Debug</i> открыть <i>Window → Show View → FreeRTOS Task List</i> (задачи и остаток стеков) и добавить в <i>Live Expressions</i> переменную <code>display_fps</code> — должно быть 25.</p>
+</section>
+
+<footer>Проект: <code>ITMO_Labs/pvs/PVS_lab4</code>. Подробные расчёты, размеры стеков и проверка — в <code>README.md</code> проекта.</footer>
+
+</div>

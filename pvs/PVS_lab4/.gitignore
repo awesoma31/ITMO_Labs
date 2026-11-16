@@ -1,0 +1,25 @@
+# Артефакты сборки STM32CubeIDE
+Debug/
+Release/
+
+# Объектные файлы и промежуточные результаты
+*.o
+*.d
+*.su
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
+# macOS
+.DS_Store
+
+# Нативные тесты
+test/tests
+test/*.dSYM/
+
+# Клиент ПК
+client/.venv/
+client/logs/
+__pycache__/
