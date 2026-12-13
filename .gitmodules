@@ -49,3 +49,12 @@
 [submodule "service-monitoring"]
 	path = service-monitoring
 	url = git@github.com:awesoma31/service-monitoring.git
+[submodule "soc/lab2"]
+	path = soc/lab2
+	url = git@github.com:awesoma31/soc-lab2.git
+[submodule "soc/lab3"]
+	path = soc/lab3
+	url = git@github.com:awesoma31/soc-lab3.git
+[submodule "soc/lab4"]
+	path = soc/lab4
+	url = git@github.com:awesoma31/soc-lab4.git
