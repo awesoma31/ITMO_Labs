@@ -40,9 +40,6 @@
 [submodule "electrical-engineering"]
 	path = electrical-engineering
 	url = git@github.com:awesoma31/electrical-engineering.git
-[submodule "fp/lab4"]
-	path = fp/lab4
-	url = git@github.com:awesoma31/fp-lab4.git
 [submodule "mobile-development"]
 	path = mobile-development
 	url = git@github.com:awesoma31/TrumpInvestitions.git
@@ -66,3 +63,9 @@
 	path = network-programming/lab3-messenger
 	url = ssh://git@gitlab.se.ifmo.ru:4815/network-programming/itmo_autumn_2026/03-comment-system/awesoma31.git
 	branch = development
+[submodule "fp/lab3"]
+	path = fp/lab3
+	url = git@github.com:awesoma31/fp-lab3.git
+[submodule "fp/lab4"]
+	path = fp/lab4
+	url = git@github.com:awesoma31/fp-lab4.git
