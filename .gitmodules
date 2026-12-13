@@ -58,3 +58,11 @@
 [submodule "soc/lab4"]
 	path = soc/lab4
 	url = git@github.com:awesoma31/soc-lab4.git
+[submodule "network-programming/lab2-dns"]
+	path = network-programming/lab2-dns
+	url = ssh://git@gitlab.se.ifmo.ru:4815/network-programming/itmo_autumn_2026/02-dns/awesoma31.git
+	branch = development
+[submodule "network-programming/lab3-messenger"]
+	path = network-programming/lab3-messenger
+	url = ssh://git@gitlab.se.ifmo.ru:4815/network-programming/itmo_autumn_2026/03-comment-system/awesoma31.git
+	branch = development
