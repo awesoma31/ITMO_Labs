@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Семинар 2 — вариант 3: СнК видеонаблюдения (SysML)</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; margin: 24px 40px; background: #fff; color: #111; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; margin-top: 40px; border-bottom: 2px solid #333; padding-bottom: 4px; }
+  h3 { font-size: 15px; margin: 24px 0 4px; }
+  .frame { border: 1.5px solid #222; margin: 12px 0 8px; display: inline-block; min-width: 55%; }
+  .frame .tag { display: inline-block; border-right: 1.5px solid #222; border-bottom: 1.5px solid #222;
+                padding: 3px 14px 3px 8px; font-size: 13px; clip-path: polygon(0 0,100% 0,100% 60%,92% 100%,0 100%); }
+  .frame .mermaid { padding: 12px 20px 20px; }
+</style>
+</head>
+<body>
+<h1>Семинар 2. Вариант 3 — СнК для видеонаблюдения с распознаванием людей и трекингом</h1>
+
+<!-- =============================== ЭТАП 1 =============================== -->
+<h2>Этап 1. Требования</h2>
+
+<div class="frame"><span class="tag">uc [package] UseCases [СнК видеонаблюдения]</span>
+<pre class="mermaid">
+flowchart LR
+  Sensor["«actor»<br/>👤<br/>Видеосенсор"]
+  Operator["«actor»<br/>👤<br/>Оператор"]
+  VMS["«actor»<br/>👤<br/>VMS-сервер"]
+  Installer["«actor»<br/>👤<br/>Инсталлятор"]
+
+  subgraph SYS["Функции СнК видеонаблюдения"]
+    direction TB
+    UC1(["Видеонаблюдение"])
+    UC2(["Приём видео с сенсора"])
+    UC3(["Обработка изображения"])
+    UC4(["Распознавание людей"])
+    UC5(["Трекинг людей"])
+    UC6(["Анализ зон и линий"])
+    UC7(["Наложение рамок и ID"])
+    UC8(["Кодирование видео"])
+    UC9(["Трансляция видео"])
+    UC10(["Оповещение о тревоге"])
+    UC11(["Запись фрагмента в архив"])
+    UC12(["Настройка камеры"])
+    UC13(["Обновление прошивки"])
+    UC14(["Защищённая загрузка"])
+  end
+
+  M_CSI["«actor»<br/>Приёмник MIPI CSI-2"]
+  M_ISP["«actor»<br/>ISP"]
+  M_NPU["«actor»<br/>NPU"]
+  M_CPU["«actor»<br/>Процессорный кластер"]
+  M_G2D["«actor»<br/>2D-ускоритель"]
+  M_VPU["«actor»<br/>VPU"]
+  M_ETH["«actor»<br/>Контроллер Ethernet"]
+  M_GPIO["«actor»<br/>Контроллер GPIO"]
+  M_SD["«actor»<br/>Контроллер SD"]
+  M_SEC["«actor»<br/>Блок безопасности"]
+  M_QSPI["«actor»<br/>Контроллер QSPI"]
+
+  Sensor --- UC2
+  Operator --- UC9
+  Operator --- UC10
+  VMS --- UC9
+  VMS --- UC10
+  VMS --- UC11
+  Installer --- UC12
+  Installer --- UC13
+
+  UC2 --- M_CSI
+  UC3 --- M_ISP
+  UC4 --- M_NPU
+  UC5 --- M_CPU
+  UC6 --- M_CPU
+  UC12 --- M_CPU
+  UC7 --- M_G2D
+  UC8 --- M_VPU
+  UC9 --- M_ETH
+  UC10 --- M_ETH
+  UC10 --- M_GPIO
+  UC11 --- M_SD
+  UC13 --- M_QSPI
+  UC13 --- M_SEC
+  UC14 --- M_SEC
+
+  UC1 -. "«include»" .-> UC2
+  UC1 -. "«include»" .-> UC3
+  UC1 -. "«include»" .-> UC4
+  UC1 -. "«include»" .-> UC8
+  UC1 -. "«include»" .-> UC9
+  UC4 -. "«include»" .-> UC5
+  UC5 -. "«include»" .-> UC6
+  UC7 -. "«extend»" .-> UC8
+  UC10 -. "«extend»" .-> UC6
+  UC11 -. "«extend»" .-> UC10
+  UC13 -. "«include»" .-> UC14
+
+  classDef ext fill:#fff,stroke:#333,color:#111
+  classDef mod fill:#e8eef8,stroke:#335,color:#111
+  class Sensor,Operator,VMS,Installer ext
+  class M_CSI,M_ISP,M_NPU,M_CPU,M_G2D,M_VPU,M_ETH,M_GPIO,M_SD,M_SEC,M_QSPI mod
+</pre></div>
+
+<h3>Требования: иерархия</h3>
+<div class="frame"><span class="tag">req [package] Requirements [иерархия]</span>
+<pre class="mermaid">
+flowchart LR
+  R0["«requirement»<br/><b>R0 СнК видеонаблюдения</b><br/>Однокристальная система камеры:<br/>распознавание и трекинг людей<br/>в реальном времени"]
+
+  RF["«requirement»<br/><b>RF Функциональные</b>"]
+  RP["«requirement»<br/><b>RP Производительность</b>"]
+  RN["«requirement»<br/><b>RN Физические и безопасность</b>"]
+
+  F1["«requirement» <b>F1 Приём видео</b><br/>MIPI CSI-2, 4 линии,<br/>4 Мп (2688x1520) @ 30 кадр/с"]
+  F2["«requirement» <b>F2 Обработка изображения</b><br/>debayer, 3D-шумоподавление,<br/>WDR 120 дБ"]
+  F3["«requirement» <b>F3 Распознавание людей</b><br/>точность ≥ 90 % (mAP),<br/>дистанция до 30 м"]
+  F4["«requirement» <b>F4 Трекинг</b><br/>до 32 человек, ID сохраняется<br/>при перекрытии до 2 с"]
+  F5["«requirement» <b>F5 Анализ зон</b><br/>до 8 зон и 4 линий"]
+  F6["«requirement» <b>F6 Кодирование</b><br/>H.265/H.264: 4 Мп@30<br/>+ доп. поток 720p@30"]
+  F7["«requirement» <b>F7 Тревога</b><br/>событие ONVIF/MQTT<br/>+ выход GPIO на реле"]
+  F8["«requirement» <b>F8 Архив</b><br/>microSD до 256 ГБ,<br/>предзапись 5 с"]
+
+  P1["«requirement» <b>P1 Скорость детекции</b><br/>≥ 15 кадр/с на 4 Мп"]
+  P2["«requirement» <b>P2 Задержка тревоги</b><br/>кадр → событие ≤ 200 мс"]
+  P3["«requirement» <b>P3 Задержка видео</b><br/>≤ 150 мс"]
+
+  N1["«requirement» <b>N1 Потребление</b><br/>СнК ≤ 3 Вт (PoE 802.3af)"]
+  N2["«requirement» <b>N2 Температура</b><br/>−40 … +85 °C"]
+  N3["«requirement» <b>N3 Безопасность</b><br/>secure boot, AES-256, TLS 1.3"]
+
+  R0 ---|«contains»| RF
+  R0 ---|«contains»| RP
+  R0 ---|«contains»| RN
+  RF --- F1
+  RF --- F2
+  RF --- F3
+  RF --- F4
+  RF --- F5
+  RF --- F6
+  RF --- F7
+  RF --- F8
+  RP --- P1
+  RP --- P2
+  RP --- P3
+  RN --- N1
+  RN --- N2
+  RN --- N3
+
+  classDef req fill:#eee,stroke:#555,color:#111
+  class R0,RF,RP,RN,F1,F2,F3,F4,F5,F6,F7,F8,P1,P2,P3,N1,N2,N3 req
+</pre></div>
+
+<h3>Требования: производные требования, блоки и проверка</h3>
+<div class="frame"><span class="tag">req [package] Requirements [трассировка]</span>
+<pre class="mermaid">
+flowchart TB
+  F1["«requirement»<br/><b>F1 Приём видео</b><br/>4 Мп @ 30 кадр/с"]
+  F3["«requirement»<br/><b>F3 Распознавание</b><br/>точность ≥ 90 %"]
+  F4["«requirement»<br/><b>F4 Трекинг</b><br/>до 32 человек"]
+  F6["«requirement»<br/><b>F6 Кодирование</b><br/>H.265, 2 потока"]
+  F7["«requirement»<br/><b>F7 Тревога</b>"]
+  P1["«requirement»<br/><b>P1 Детекция</b><br/>≥ 15 кадр/с"]
+  P2["«requirement»<br/><b>P2 Задержка</b><br/>≤ 200 мс"]
+  N1["«requirement»<br/><b>N1 Потребление</b><br/>≤ 3 Вт"]
+  N3["«requirement»<br/><b>N3 Безопасность</b>"]
+
+  D1["«requirement»<br/><b>D1 Производительность NPU</b><br/>≥ 2 TOPS INT8"]
+  D2["«requirement»<br/><b>D2 Пропускная способность ISP</b><br/>≥ 120 Мпикс/с"]
+  D3["«requirement»<br/><b>D3 Пропускная способность памяти</b><br/>LPDDR4 ≥ 6,4 ГБ/с"]
+  D4["«requirement»<br/><b>D4 Аппаратный видеокодер</b>"]
+  D5["«requirement»<br/><b>D5 Аппаратная криптография</b>"]
+
+  NPU["«block»<br/><b>NPU</b>"]
+  ISP["«block»<br/><b>ISP</b>"]
+  DDRC["«block»<br/><b>Контроллер DDR</b>"]
+  VPU["«block»<br/><b>VPU</b>"]
+  SEC["«block»<br/><b>Блок безопасности</b>"]
+  CPU["«block»<br/><b>Процессорный кластер</b>"]
+  PMU["«block»<br/><b>PMU</b>"]
+  ETH["«block»<br/><b>Контроллер Ethernet</b>"]
+
+  T1["«testCase»<br/><b>Тест детекции</b><br/>эталонный видеонабор"]
+  T2["«testCase»<br/><b>Тест задержки</b><br/>метка времени кадра → событие"]
+  T3["«testCase»<br/><b>Тест мощности</b><br/>замер при полной нагрузке"]
+
+  F3 <-.-|«deriveReqt»| D1
+  P1 <-.-|«deriveReqt»| D1
+  F1 <-.-|«deriveReqt»| D2
+  F1 <-.-|«deriveReqt»| D3
+  F6 <-.-|«deriveReqt»| D3
+  F6 <-.-|«deriveReqt»| D4
+  N1 <-.-|«deriveReqt»| D4
+  N3 <-.-|«deriveReqt»| D5
+
+  D1 <-.-|«satisfy»| NPU
+  D2 <-.-|«satisfy»| ISP
+  D3 <-.-|«satisfy»| DDRC
+  D4 <-.-|«satisfy»| VPU
+  D5 <-.-|«satisfy»| SEC
+  F4 <-.-|«satisfy»| CPU
+  F7 <-.-|«satisfy»| ETH
+  N1 <-.-|«satisfy»| PMU
+
+  F3 <-.-|«verify»| T1
+  P2 <-.-|«verify»| T2
+  N1 <-.-|«verify»| T3
+
+  classDef req fill:#eee,stroke:#555,color:#111
+  classDef blk fill:#555,stroke:#222,color:#fff
+  classDef tst fill:#fff,stroke:#555,color:#111,stroke-dasharray:4 3
+  class F1,F3,F4,F6,F7,P1,P2,N1,N3,D1,D2,D3,D4,D5 req
+  class NPU,ISP,DDRC,VPU,SEC,CPU,PMU,ETH blk
+  class T1,T2,T3 tst
+</pre></div>
+
+<!-- =============================== ЭТАП 2 =============================== -->
+<h2>Этап 2. Структура</h2>
+
+<div class="frame"><span class="tag">bdd [block] VideoSurveillanceSoC</span>
+<pre class="mermaid">
+classDiagram
+  direction LR
+  class SoC["СнК видеонаблюдения"] {
+    &lt;&lt;block&gt;&gt;
+    техпроцесс: 12 нм
+    питание: 0.8 / 1.8 / 3.3 В
+  }
+
+  class CpuSub["Процессорная подсистема"] {
+    &lt;&lt;block&gt;&gt;
+  }
+  class VideoSub["Видеоподсистема"] {
+    &lt;&lt;block&gt;&gt;
+  }
+  class AiSub["Подсистема ИИ"] {
+    &lt;&lt;block&gt;&gt;
+  }
+  class MemSub["Подсистема памяти"] {
+    &lt;&lt;block&gt;&gt;
+  }
+  class IoSub["Подсистема интерфейсов"] {
+    &lt;&lt;block&gt;&gt;
+  }
+  class SysSub["Системная подсистема"] {
+    &lt;&lt;block&gt;&gt;
+  }
+
+  class CPU["Процессорный кластер"] {
+    &lt;&lt;block&gt;&gt;
+    ядра: 4 x ARM Cortex-A55
+    частота: 1.6 ГГц
+    кэш L2: 512 КБ
+    trackPeople()
+    analyzeZones()
+    configure()
+  }
+  class GIC["Контроллер прерываний и таймеры"] {
+    &lt;&lt;block&gt;&gt;
+    handleIrq()
+  }
+
+  class CSI["Приёмник MIPI CSI-2"] {
+    &lt;&lt;block&gt;&gt;
+    линии: 4 x 1.5 Гбит/с
+    receiveFrame()
+  }
+  class ISP["ISP"] {
+    &lt;&lt;block&gt;&gt;
+    производительность: 120 Мпикс/с
+    WDR: 120 дБ
+    processImage()
+  }
+  class G2D["2D-ускоритель"] {
+    &lt;&lt;block&gt;&gt;
+    drawOverlay()
+  }
+  class VPU["VPU видеокодер"] {
+    &lt;&lt;block&gt;&gt;
+    кодеки: H.265 / H.264
+    потоки: 2
+    encodeVideo()
+  }
+
+  class NPU["NPU нейроускоритель"] {
+    &lt;&lt;block&gt;&gt;
+    производительность: 2 TOPS INT8
+    detectPeople()
+  }
+  class NSRAM["SRAM NPU"] {
+    &lt;&lt;block&gt;&gt;
+    объём: 1 МБ
+  }
+
+  class DDRC["Контроллер DDR"] {
+    &lt;&lt;block&gt;&gt;
+    тип: LPDDR4 32 бит
+    пропускная: 6.4 ГБ/с
+    accessMemory()
+  }
+  class QSPI["Контроллер QSPI Flash"] {
+    &lt;&lt;block&gt;&gt;
+    loadFirmware()
+  }
+  class SRAM["Внутренняя SRAM"] {
+    &lt;&lt;block&gt;&gt;
+    объём: 256 КБ
+  }
+  class ROM["Boot ROM"] {
+    &lt;&lt;block&gt;&gt;
+    объём: 64 КБ
+  }
+
+  class ETH["Контроллер Ethernet"] {
+    &lt;&lt;block&gt;&gt;
+    MAC 1 Гбит/с, RGMII
+    transmit()
+  }
+  class SDC["Контроллер SD / eMMC"] {
+    &lt;&lt;block&gt;&gt;
+    recordVideo()
+  }
+  class I2C["Контроллер I2C"] {
+    &lt;&lt;block&gt;&gt;
+    configureSensor()
+  }
+  class GPIO["Контроллер GPIO"] {
+    &lt;&lt;block&gt;&gt;
+    alarmRelay()
+  }
+  class UART["Контроллер UART"] {
+    &lt;&lt;block&gt;&gt;
+    debugConsole()
+  }
+
+  class NOC["NoC интерконнект"] {
+    &lt;&lt;block&gt;&gt;
+    протокол: AXI4
+    exchangeData()
+  }
+  class PMU["PMU управление питанием"] {
+    &lt;&lt;block&gt;&gt;
+    DVFS, отключение доменов
+    managePower()
+  }
+  class SEC["Блок безопасности"] {
+    &lt;&lt;block&gt;&gt;
+    AES-256, SHA-256, TRNG, OTP
+    verifyFirmware()
+  }
+  class CLK["Блок тактирования PLL"] {
+    &lt;&lt;block&gt;&gt;
+  }
+
+  SoC *-- CpuSub
+  SoC *-- VideoSub
+  SoC *-- AiSub
+  SoC *-- MemSub
+  SoC *-- IoSub
+  SoC *-- SysSub
+
+  CpuSub *-- CPU
+  CpuSub *-- GIC
+  VideoSub *-- CSI
+  VideoSub *-- ISP
+  VideoSub *-- G2D
+  VideoSub *-- VPU
+  AiSub *-- NPU
+  AiSub *-- NSRAM
+  MemSub *-- DDRC
+  MemSub *-- QSPI
+  MemSub *-- SRAM
+  MemSub *-- ROM
+  IoSub *-- ETH
+  IoSub *-- SDC
+  IoSub *-- I2C
+  IoSub *-- GPIO
+  IoSub *-- UART
+  SysSub *-- NOC
+  SysSub *-- PMU
+  SysSub *-- SEC
+  SysSub *-- CLK
+</pre></div>
+
+<div class="frame"><span class="tag">ibd [block] VideoSurveillanceSoC [взаимодействие модулей]</span>
+<pre class="mermaid">
+flowchart LR
+  SENSOR["Видеосенсор<br/><i>внешний</i>"]
+  DDRMEM["LPDDR4 память<br/><i>внешняя</i>"]
+  FLASH["QSPI Flash<br/><i>внешняя</i>"]
+  PHY["Ethernet PHY<br/><i>внешний</i>"]
+  CARD["microSD<br/><i>внешняя</i>"]
+  RELAY["Реле тревоги<br/><i>внешнее</i>"]
+
+  subgraph SOC["«block» СнК видеонаблюдения"]
+    direction LR
+    CSI["csi : Приёмник MIPI CSI-2"]
+    ISP["isp : ISP"]
+    NPU["npu : NPU"]
+    CPU["cpu : Процессорный кластер"]
+    G2D["g2d : 2D-ускоритель"]
+    VPU["vpu : VPU"]
+    NOC{{"noc : NoC (AXI4)"}}
+    DDRC["ddrc : Контроллер DDR"]
+    QSPI["qspi : Контроллер QSPI"]
+    SEC["sec : Блок безопасности"]
+    ETH["eth : Контроллер Ethernet"]
+    SDC["sdc : Контроллер SD"]
+    I2C["i2c : Контроллер I2C"]
+    GPIO["gpio : Контроллер GPIO"]
+    PMU["pmu : PMU"]
+  end
+
+  SENSOR -->|"MIPI CSI-2: RAW"| CSI
+  I2C -->|"I2C: регистры сенсора"| SENSOR
+  CSI -->|"RAW"| NOC
+  NOC <-->|"RAW / YUV"| ISP
+  NOC <-->|"YUV 640x640 / рамки"| NPU
+  NOC <-->|"рамки / треки / команды"| CPU
+  NOC <-->|"YUV + оверлей"| G2D
+  NOC <-->|"YUV / H.265"| VPU
+  NOC <-->|"все данные"| DDRC
+  NOC <-->|"прошивка, веса"| QSPI
+  NOC <-->|"проверка подписи"| SEC
+  NOC <-->|"H.265, события / настройки"| ETH
+  NOC -->|"H.265 фрагмент"| SDC
+  NPU -.->|"IRQ"| CPU
+  ISP -.->|"кадр готов"| VPU
+  CPU -->|"включить реле"| GPIO
+  PMU -.->|"DVFS, питание доменов"| NPU
+  DDRC <-->|"LPDDR4"| DDRMEM
+  QSPI <-->|"QSPI"| FLASH
+  ETH <-->|"RGMII"| PHY
+  SDC -->|"SD"| CARD
+  GPIO -->|"GPIO"| RELAY
+
+  classDef ext fill:#fff,stroke:#333,stroke-dasharray:4 3,color:#111
+  classDef blk fill:#eee,stroke:#444,color:#111
+  classDef bus fill:#555,stroke:#222,color:#fff
+  class SENSOR,DDRMEM,FLASH,PHY,CARD,RELAY ext
+  class CSI,ISP,NPU,CPU,G2D,VPU,DDRC,QSPI,SEC,ETH,SDC,I2C,GPIO,PMU blk
+  class NOC bus
+</pre></div>
+
+<!-- =============================== ЭТАП 3 =============================== -->
+<h2>Этап 3. Поведение</h2>
+
+<h3>Диаграммы состояний</h3>
+
+<div class="frame"><span class="tag">stm [state machine] СнК (система)</span>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Выключено" as Off
+  state "Защищённая загрузка" as Boot
+  state "Готовность" as Ready
+  state "Мониторинг" as Mon
+  state "Перегрев" as Hot
+  state "Настройка" as Cfg
+  state "Обновление" as Upd
+  state "Ошибка" as Fault
+
+  [*] --> Off
+  Off --> Boot : питание
+  Boot --> Ready : загрузка завершена [подписи верны]
+  Boot --> Fault : подпись неверна
+  Ready --> Mon : старт
+  Ready --> Cfg : команда настройки
+  Ready --> Upd : новая прошивка
+
+  state Mon {
+    state "Ожидание" as Idle
+    state "Трекинг" as Trk
+    state "Тревога" as Alm
+    [*] --> Idle
+    Idle --> Trk : человек обнаружен
+    Trk --> Idle : людей нет 5 с
+    Trk --> Alm : человек в зоне [зона активна]
+    Alm --> Trk : подтверждено оператором
+    Idle : do / детекция 5 кадр/с, стрим
+    Trk : do / детекция 15 кадр/с, трекинг
+    Alm : entry / событие + реле
+    Alm : do / запись фрагмента
+  }
+
+  Mon --> Hot : T больше 95 °C
+  Hot --> Mon : T меньше 85 °C
+  Mon --> Cfg : команда настройки
+  Cfg --> Mon : применено
+  Upd --> Boot : записано [подпись верна]
+  Fault --> Boot : сброс
+
+  Boot : entry / проверка Boot ROM
+  Boot : do / загрузка ОС и весов НС
+  Hot : entry / снизить частоты (DVFS)
+  Cfg : entry / применить параметры
+  Upd : do / запись во Flash
+  Fault : do / безопасный режим
+</pre></div>
+
+<div class="frame"><span class="tag">stm [block] Приёмник MIPI CSI-2 + ISP</span>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Выключен" as Off
+  state "Настройка сенсора" as Cfg
+  state "Захват и обработка" as Run
+  state "Подстройка 3A" as AAA
+  state "Переполнение" as Ovf
+  [*] --> Off
+  Off --> Cfg : включение
+  Cfg --> Run : сенсор готов
+  Run --> AAA : изменилась освещённость
+  AAA --> Run : параметры применены
+  Run --> Ovf : буфер DDR занят
+  Ovf --> Run : кадр пропущен
+  Run --> Off : стоп
+  Cfg : entry / регистры сенсора по I2C
+  Run : do / debayer, шумоподавление, WDR, масштаб
+  Run : exit / кадр в DDR, прерывание
+  AAA : do / экспозиция, баланс белого, фокус
+</pre></div>
+
+<div class="frame"><span class="tag">stm [block] NPU</span>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Отключено питание" as Off
+  state "Загрузка модели" as Load
+  state "Готов" as Ready
+  state "Инференс" as Inf
+  state "Ошибка" as Err
+  [*] --> Off
+  Off --> Load : включение домена
+  Load --> Ready : веса в SRAM
+  Ready --> Inf : новый кадр
+  Inf --> Ready : результат готов / прерывание CPU
+  Ready --> Off : простой больше 1 с
+  Inf --> Err : таймаут
+  Err --> Load : сброс
+  Load : do / копирование весов из DDR
+  Inf : do / свёрточные слои INT8
+  Inf : exit / рамки людей в DDR
+</pre></div>
+
+<div class="frame"><span class="tag">stm [block] Процессорный кластер: трек человека</span>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Новый" as New
+  state "Подтверждён" as Act
+  state "Потерян" as Lost
+  state "Удалён" as Del
+  [*] --> New : новая детекция
+  New --> Act : найден 3 кадра подряд
+  New --> Del : пропал
+  Act --> Act : сопоставлен / обновить фильтр Калмана
+  Act --> Lost : нет детекции
+  Lost --> Act : сопоставлен
+  Lost --> Del : нет детекции больше 2 с
+  Del --> [*]
+  Act : do / проверка зон и линий
+  Lost : do / прогноз положения
+</pre></div>
+
+<div class="frame"><span class="tag">stm [block] VPU</span>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Простой" as Idle
+  state "Инициализация" as Init
+  state "Кодирование" as Enc
+  state "Опорный кадр" as IFr
+  state "Пропуск кадра" as Drop
+  [*] --> Idle
+  Idle --> Init : открыть поток
+  Init --> Enc : параметры заданы
+  Enc --> IFr : конец GOP или запрос
+  IFr --> Enc : I-кадр готов
+  Enc --> Drop : выходной буфер полон
+  Drop --> Enc : буфер освобождён
+  Enc --> Idle : закрыть поток
+  Init : entry / кодек, битрейт, GOP
+  Enc : do / P-кадры H.265
+</pre></div>
+
+<div class="frame"><span class="tag">stm [block] Контроллер Ethernet</span>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Нет связи" as Down
+  state "Согласование" as Neg
+  state "Связь есть" as Up
+  [*] --> Down
+  Down --> Neg : кабель подключён
+  Neg --> Up : скорость согласована
+  Up --> Down : кабель отключён
+  state Up {
+    state "Ожидание" as I
+    state "Передача" as Tx
+    state "Приём" as Rx
+    [*] --> I
+    I --> Tx : пакет в очереди
+    Tx --> I : отправлен / прерывание
+    I --> Rx : пакет из сети
+    Rx --> I : в DDR / прерывание
+  }
+  Neg : do / автосогласование PHY
+</pre></div>
+
+<div class="frame"><span class="tag">stm [block] PMU</span>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Нормальный режим" as Norm
+  state "Энергосбережение" as Low
+  state "Троттлинг" as Thr
+  state "Сон" as Sleep
+  [*] --> Norm
+  Norm --> Low : людей нет
+  Low --> Norm : человек обнаружен
+  Norm --> Thr : T больше 95 °C
+  Thr --> Norm : T меньше 85 °C
+  Low --> Sleep : команда сна
+  Sleep --> Norm : пробуждение
+  Norm : do / CPU 1.6 ГГц, NPU включён
+  Low : do / NPU на 5 кадр/с, 2 ядра CPU
+  Thr : do / снизить частоты на 30 %
+  Sleep : do / отключены все домены, кроме PMU
+</pre></div>
+
+<h3>Диаграммы последовательностей</h3>
+
+<div class="frame"><span class="tag">sd [interaction] Обработка кадра</span>
+<pre class="mermaid">
+sequenceDiagram
+  actor S as sensor : Видеосенсор
+  participant C as csi : MIPI CSI-2
+  participant D as ddrc : Контроллер DDR
+  participant I as isp : ISP
+  participant N as npu : NPU
+  participant P as cpu : Процессорный кластер
+  participant G as g2d : 2D-ускоритель
+  participant V as vpu : VPU
+  participant E as eth : Контроллер Ethernet
+  actor M as vms : VMS-сервер
+
+  loop каждый кадр, 33 мс
+    S->>C: RAW-кадр (MIPI)
+    C->>D: запись RAW
+    C-->>I: прерывание «кадр принят»
+    I->>D: чтение RAW
+    I->>D: запись YUV 4 Мп + 640x640
+    par детекция
+      I-->>N: кадр готов
+      N->>D: чтение 640x640
+      N->>D: запись рамок людей
+      N-->>P: прерывание «детекция готова»
+      P->>D: чтение рамок
+      P->>P: трекинг, анализ зон
+      P->>G: рамки и ID
+    and видео
+      G->>D: наложение на YUV-кадр
+      I-->>V: кадр готов
+      V->>D: чтение YUV
+      V->>D: запись H.265
+      V-->>E: поток готов
+      E->>D: чтение H.265
+      E->>M: RTSP
+    end
+  end
+</pre></div>
+
+<div class="frame"><span class="tag">sd [interaction] Тревога</span>
+<pre class="mermaid">
+sequenceDiagram
+  participant P as cpu : Процессорный кластер
+  participant GP as gpio : Контроллер GPIO
+  participant E as eth : Контроллер Ethernet
+  participant D as ddrc : Контроллер DDR
+  participant SD as sdc : Контроллер SD
+  actor M as vms : VMS-сервер
+  actor O as operator : Оператор
+
+  P->>P: человек в зоне [зона активна]
+  par
+    P->>GP: включить реле
+  and
+    P->>E: событие ONVIF/MQTT
+    E->>M: событие тревоги
+    M->>O: уведомление
+  and
+    P->>SD: записать предзапись 5 с
+    SD->>D: чтение буфера H.265
+    SD->>SD: запись на microSD
+  end
+  O->>M: подтверждение
+  M->>E: подтверждение
+  E-->>P: прерывание
+  P->>GP: выключить реле
+</pre></div>
+
+<div class="frame"><span class="tag">sd [interaction] Защищённая загрузка</span>
+<pre class="mermaid">
+sequenceDiagram
+  participant R as rom : Boot ROM
+  participant SC as sec : Блок безопасности
+  participant Q as qspi : Контроллер QSPI
+  participant D as ddrc : Контроллер DDR
+  participant P as cpu : Процессорный кластер
+  participant N as npu : NPU
+  participant I2 as i2c : Контроллер I2C
+  participant E as eth : Контроллер Ethernet
+
+  R->>Q: чтение загрузчика
+  R->>SC: проверить подпись
+  alt подпись верна
+    SC-->>R: OK
+    R->>D: инициализация LPDDR4
+    R->>P: старт загрузчика
+    P->>Q: чтение ОС и весов НС
+    P->>SC: проверить подписи
+    SC-->>P: OK
+    P->>N: загрузить веса модели
+    P->>I2: настроить сенсор
+    P->>E: поднять сеть
+  else подпись неверна
+    SC-->>R: ошибка
+    R->>R: безопасный режим
+  end
+</pre></div>
+
+<div class="frame"><span class="tag">sd [interaction] Настройка зон</span>
+<pre class="mermaid">
+sequenceDiagram
+  actor U as installer : Инсталлятор
+  participant E as eth : Контроллер Ethernet
+  participant P as cpu : Процессорный кластер
+  participant N as npu : NPU
+  participant I as isp : ISP
+  participant Q as qspi : Контроллер QSPI
+
+  U->>E: HTTPS: зоны, линии, порог
+  E-->>P: прерывание
+  P->>P: проверка параметров
+  alt параметры верны
+    P->>N: порог уверенности
+    P->>I: параметры изображения
+    P->>Q: сохранить во Flash
+    P->>E: OK
+    E->>U: OK
+  else ошибка
+    P->>E: ошибка
+    E->>U: ошибка
+  end
+</pre></div>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", flowchart: { htmlLabels: true }, sequence: { mirrorActors: false } });
+</script>
+</body>
+</html>
