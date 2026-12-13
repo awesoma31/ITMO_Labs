@@ -1,0 +1,16 @@
+.Xil/
+*.jou
+*.log
+*.str
+hs_err_pid*
+webtalk*/
+**/lab01.cache/
+**/lab01.runs/
+**/lab01.sim/
+**/lab01.ip_user_files/
+**/lab01.hw/
+**/lab01.sdk/.metadata/
+**/lab01.sdk/RemoteSystemsTempFiles/
+**/lab01.sdk/design_1_wrapper_hw_platform_1/
+**/lab01.sdk/*/Debug/
+**/lab01.sdk/*/Sim/

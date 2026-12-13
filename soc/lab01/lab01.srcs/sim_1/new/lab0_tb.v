@@ -3,6 +3,7 @@
 module lab0_tb();
 
     localparam CLK_PERIOD = 10;            // 100 MHz
+    localparam N          = 10;            // matrix size (variant 2)
 
     reg         clk_100MHz  = 1'b0;
     reg         reset_rtl_0 = 1'b1;        
@@ -50,7 +51,7 @@ module lab0_tb();
         // after LD1 the program shows C[i][j] one by one, with 0 in between.
         // An element is the value held right before each 0 gap: C[0][0] may
         // equal the LD1 code (0x0002), so the bus does not always change.
-        for (k = 0; k < 25; k = k + 1) begin
+        for (k = 0; k < N * N; k = k + 1) begin
             elem   = gpio_rtl_0_tri_o;
             t_elem = $time;
             @(gpio_rtl_0_tri_o);
@@ -59,8 +60,8 @@ module lab0_tb();
                 t_elem = $time;
                 @(gpio_rtl_0_tri_o);
             end
-            $display("[%0t ns] C[%0d][%0d] = %0d", t_elem, k / 5, k % 5, elem);
-            if (k < 24)
+            $display("[%0t ns] C[%0d][%0d] = %0d", t_elem, k / N, k % N, elem);
+            if (k < N * N - 1)
                 @(gpio_rtl_0_tri_o);        // skip the gap, wait for next element
         end
 
