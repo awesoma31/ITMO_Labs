@@ -1,5 +1,4 @@
 <title>ЛР4 «Часы» на FreeRTOS — к защите</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
@@ -114,7 +113,7 @@ footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line)
     <span class="chip hw">тик HAL на TIM7</span>
     <span class="chip">25 кадров/с</span>
   </div>
-  <p>Железо, драйверы дисплея и часов, протокол и клиент не изменились — они разобраны на <a href="https://claude.ai/artifact/GTT3r2MphkBMAvZUs81XXw">странице ЛР3</a>. Здесь — только то, что добавила ОС.</p>
+  <p>Железо, драйверы дисплея и часов, протокол и клиент не изменились — они разобраны на <a href="../../PVS_lab3/docs/defense.html">странице ЛР3</a>. Здесь — только то, что добавила ОС.</p>
 </header>
 
 <nav class="toc" aria-label="Оглавление">
@@ -183,7 +182,7 @@ flowchart LR
 <!-- ============================================================ -->
 <section id="hardware">
   <div class="head"><span class="eyebrow">03</span><h2>Что изменилось в работе с железом</h2></div>
-  <p>Электрическая схема стенда и формат обмена с дисплеем те же, что в ЛР3: <a href="https://claude.ai/artifact/GTT3r2MphkBMAvZUs81XXw">разбор на странице ЛР3</a> (разделы «Формат обмена с дисплеем» и «Электрическая схема»).</p>
+  <p>Электрическая схема стенда и формат обмена с дисплеем те же, что в ЛР3: <a href="../../PVS_lab3/docs/defense.html">разбор на странице ЛР3</a> (разделы «Формат обмена с дисплеем» и «Электрическая схема»).</p>
   <div class="hw-block">
     <h3>I2C по прерываниям</h3>
     <ul class="plain">
@@ -496,7 +495,7 @@ sequenceDiagram
 <!-- ============================================================ -->
 <section id="windows">
   <div class="head"><span class="eyebrow">12</span><h2>Как запускать на Windows</h2></div>
-  <p>Полная инструкция — драйверы и Zadig, открытие проекта, прошивка, клиент, типичные ошибки — на <a href="https://claude.ai/artifact/GTT3r2MphkBMAvZUs81XXw">странице ЛР3</a>, раздел «Как запускать лабы на Windows». Для ЛР4 отличия такие:</p>
+  <p>Полная инструкция — драйверы и Zadig, открытие проекта, прошивка, клиент, типичные ошибки — на <a href="../../PVS_lab3/docs/defense.html">странице ЛР3</a>, раздел «Как запускать лабы на Windows». Для ЛР4 отличия такие:</p>
   <ul class="plain">
     <li>Проект — <code>PVS_lab4</code>, конфигурация запуска — <b><code>PVS_lab4 Debug</code></b> (OpenOCD).</li>
     <li>Если перед этим была прошита ЛР3, сначала нажать <b>Terminate</b> в консоли CubeIDE и закрыть клиент ЛР3.</li>
