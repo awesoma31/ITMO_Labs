@@ -69,3 +69,21 @@
 [submodule "fp/lab4"]
 	path = fp/lab4
 	url = git@github.com:awesoma31/fp-lab4.git
+[submodule "information-security/lab1"]
+	path = information-security/lab1
+	url = git@github.com:awesoma31/is-lab1.git
+[submodule "information-security/lab2"]
+	path = information-security/lab2
+	url = git@github.com:awesoma31/is--lab2.git
+[submodule "information-security/lab3-4"]
+	path = information-security/lab3-4
+	url = git@github.com:awesoma31/is-lab34.git
+[submodule "information-security/lab5-8"]
+	path = information-security/lab5-8
+	url = git@github.com:awesoma31/is-lab58.git
+[submodule "information-security/lab6"]
+	path = information-security/lab6
+	url = git@github.com:awesoma31/is-lab6.git
+[submodule "information-security/lab7"]
+	path = information-security/lab7
+	url = git@github.com:awesoma31/is-lab7.git
